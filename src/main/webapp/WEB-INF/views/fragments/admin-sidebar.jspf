@@ -1,0 +1,52 @@
+<%@ page pageEncoding="UTF-8" %>
+<aside class="admin-sidebar" aria-label="Navigation administrative">
+    <div class="admin-sidebar-header">
+        <p class="site-kicker">Administration</p>
+        <p class="admin-sidebar-user"><c:out value="${sessionScope.userName}" /></p>
+    </div>
+    <nav class="admin-sidebar-nav" aria-label="Sections de l’espace administrateur">
+        <a href="${ctx}/admin" ${adminTab eq 'dashboard' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">▤</span>
+            <span>Tableau de bord</span>
+        </a>
+        <a href="${ctx}/admin/events" ${adminTab eq 'events' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">✳</span>
+            <span>Événements</span>
+        </a>
+        <a href="${ctx}/admin/categories" ${adminTab eq 'categories' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">◈</span>
+            <span>Catégories</span>
+        </a>
+        <a href="${ctx}/admin/reservations" ${adminTab eq 'reservations' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">▦</span>
+            <span>Réservations</span>
+        </a>
+        <a href="${ctx}/admin/cancellations" ${adminTab eq 'cancellations' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">⊘</span>
+            <span>Annulations</span>
+        </a>
+        <a href="${ctx}/admin/invitations" ${adminTab eq 'invitations' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">✦</span>
+            <span>Invitations</span>
+        </a>
+        <a href="${ctx}/admin/priorities" ${adminTab eq 'priorities' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">★</span>
+            <span>Priorités</span>
+        </a>
+        <a href="${ctx}/admin/notifications" ${adminTab eq 'notifications' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">✉</span>
+            <span>Notifications</span>
+        </a>
+        <a href="${ctx}/admin/rules" ${adminTab eq 'rules' ? 'aria-current="page"' : ''}>
+            <span class="admin-nav-icon" aria-hidden="true">⚙</span>
+            <span>Règles de gestion</span>
+        </a>
+    </nav>
+    <div class="admin-sidebar-footer">
+        <a class="button client-secondary" href="${ctx}/events#catalogue">Catalogue public ↗</a>
+        <form method="post" action="${ctx}/logout">
+            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
+            <button class="button client-secondary" type="submit">Déconnexion</button>
+        </form>
+    </div>
+</aside>

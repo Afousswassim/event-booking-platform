@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor C as Client / Admin / Agent
+    participant S as Servlet + AuthFilter
+    participant RS as ReservationService
+    participant BR as BookingRulesService
+    participant PS as PriorityService
+    participant TS as TicketService
+    participant NS as NotificationService
+    participant DB as Base de données (JTA)
+    participant D as NotificationDispatcher (Async)
+
+    C->>S: POST réservation + jeton CSRF
+    S->>S: Vérification session, rôle & CSRF
+    S->>RS: createBooking(BookingRequest)
+    activate RS
+    RS->>DB: Lock PESSIMISTIC_WRITE sur Event
+    opt Canal INVITATION
+        RS->>DB: Lock PESSIMISTIC_WRITE sur EventInvitation
+    end
+    RS->>BR: getEffectiveRules(eventId)
+    RS->>RS: Contrôle statut PUBLIE, délai limite, canal, plafond
+    RS->>PS: resolveEffectivePriority(userId, eventId) & allocation quotas
+    alt Places ou règles insuffisantes
+        RS-->>DB: Rollback complet
+        RS-->>S: IllegalStateException (message explicite)
+    else Validation OK
+        RS->>DB: Persist Reservation (instantané prix, priorité, quotas)
+        RS->>TS: Générer Ticket[] + QrCodeService
+        opt Canal INVITATION
+            RS->>DB: Incrémenter usedCount de l'invitation
+        end
+        RS->>NS: Enfiler Outbox (BOOKING / COUNTER / INVITATION)
+        RS->>DB: Commit transaction JTA
+        DB-->>D: Événement AFTER_SUCCESS (async ManagedScheduledExecutor)
+        D->>D: Envoi DEMO (SIMULATED) ou REAL (SMTP/Twilio)
+    end
+    deactivate RS
+    S-->>C: Redirection / Affichage confirmation & billets
