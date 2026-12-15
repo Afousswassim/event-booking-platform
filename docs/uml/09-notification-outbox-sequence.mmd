@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Biz as Service Métier (Reservation/Cancel/Event)
+    participant NS as NotificationService
+    participant DB as Table notifications (Outbox)
+    participant Sch as NotificationScheduler (@Singleton)
+    participant Disp as NotificationDispatcher
+    participant Prov as DemoProvider / SmtpEmail / TwilioSms
+
+    Biz->>NS: enqueue(...) dans la transaction JTA courante
+    NS->>DB: INSERT notifications (PENDING, initial_mode, idempotency_key)
+    Note over Biz,DB: Si rollback JTA -> aucune notification ne subsiste
+    DB-->>Disp: TransactionPhase.AFTER_SUCCESS (async)
+    Sch->>Disp: Tick 15s (reminders + reprise PROCESSING > 3 min)
+    Disp->>DB: Claim atomique PENDING/FAILED échues -> PROCESSING
+    alt initialMode = DEMO et mode global = DEMO
+        Disp->>Prov: DemoNotificationProvider
+        Prov-->>Disp: SIMULATED
+    else initialMode = REAL et mode global = REAL
+        Disp->>Prov: SmtpEmailProvider ou TwilioSmsProvider
+        alt Succès fournisseur
+            Prov-->>Disp: SENT + provider_message_id
+        else Échec temporaire / permanent
+            Prov-->>Disp: FAILED + backoff (1m, 5m, 15m) ou arrêt permanent
+        end
+    else Discordance de mode DEMO/REAL
+        Note over Disp: Jamais de bascule silencieuse REAL -> SIMULATED ou DEMO -> REAL
+        Disp->>DB: Conservation FAILED (si REAL) ou SKIPPED (si DEMO)
+    end

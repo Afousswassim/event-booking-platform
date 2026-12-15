@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor Ag as Agent (AGENT)
+    participant CS as AgentCounterServlet
+    participant RS as ReservationService
+    participant TS as TicketService
+    participant NS as NotificationService
+    participant Tkt as TicketServlet (/agent/tickets)
+
+    Ag->>CS: Sélection événement + bénéficiaire (compte existant ou sans compte) + quantité
+    CS->>CS: Contrôle idempotence formulaire (token session) + CSRF
+    CS->>RS: distribuerAuGuichet(agentId, eventId, userId, bénéficiaire, qty)
+    RS->>RS: Lock Event + règles counterDistributionEnabled & counterMaxTicketsPerOperation
+    RS->>RS: Allocation capacité / quotas + création Reservation (source=GUICHET)
+    RS->>TS: Création Ticket[] (VALIDE) + QR Code unique
+    RS->>NS: Outbox COUNTER_TICKETS_ISSUED (si coordonnées fournies)
+    CS-->>Ag: Redirection vers /agent/distributions/{id} (impression individuelle/lot)
+
+    Note over Ag,Tkt: Contrôle le jour de l'événement
+    Ag->>Tkt: Scan / saisie code_unique
+    Tkt->>TS: validerTicket(codeUnique)
+    alt Statut VALIDE
+        TS-->>Tkt: Passage atomique à UTILISE + dateUtilisation
+    else Déjà UTILISE ou ANNULE ou inconnu
+        TS-->>Tkt: Refus explicite
+    end

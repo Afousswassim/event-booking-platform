@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> PENDING : Demande client en mode ADMIN_APPROVAL
+    PENDING --> APPROVED : Acceptation par ADMIN (libération places + tickets ANNULE)
+    PENDING --> REJECTED : Refus par ADMIN avec motif obligatoire
+    PENDING --> WITHDRAWN : Retrait par le client avant décision
+    PENDING --> EXPIRED : Événement annulé ou expiré avant décision
+    APPROVED --> [*]
+    REJECTED --> [*]
+    WITHDRAWN --> [*]
+    EXPIRED --> [*]
