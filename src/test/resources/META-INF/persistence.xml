@@ -13,6 +13,12 @@
         <class>com.eventbooking.model.Event</class>
         <class>com.eventbooking.model.Reservation</class>
         <class>com.eventbooking.model.Ticket</class>
+        <class>com.eventbooking.model.BookingRules</class>
+        <class>com.eventbooking.model.EventInvitation</class>
+        <class>com.eventbooking.model.PriorityAssignment</class>
+        <class>com.eventbooking.model.CancellationRequest</class>
+        <class>com.eventbooking.model.NotificationSettings</class>
+        <class>com.eventbooking.model.Notification</class>
 
         <properties>
             <!-- Configuration H2 en mode compatibilité MySQL pour l'exécution des tests autonomes -->

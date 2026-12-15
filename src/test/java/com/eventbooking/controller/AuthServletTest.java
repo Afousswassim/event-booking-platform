@@ -162,4 +162,60 @@ class AuthServletTest {
         verify(response).setStatus(405);
         verifyNoInteractions(previous, users);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+            "CLIENT, ValidInviteToken123456, /invite/ValidInviteToken123456",
+            "ADMIN, ValidInviteToken123456, /admin",
+            "AGENT, ValidInviteToken123456, /agent"
+    })
+    void invitationContinuationOnlyRedirectsClients(Role role, String inviteToken, String destination) throws Exception {
+        when(request.getServletPath()).thenReturn("/login");
+        when(request.getContextPath()).thenReturn("/event-booking-platform");
+        when(request.getParameter("invite")).thenReturn(inviteToken);
+        when(users.authenticate(null, null)).thenReturn(new Profile(7L, "Sam", "sam@example.test", role));
+
+        servlet.doPost(request, response);
+
+        verify(response).sendRedirect("/event-booking-platform" + destination);
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "https://evil.test/phish",
+            "//evil.test",
+            "../admin",
+            "short"
+    })
+    void loginRejectsInvalidOrOpenRedirectInviteTokens(String suspiciousToken) throws Exception {
+        when(request.getServletPath()).thenReturn("/login");
+        when(request.getContextPath()).thenReturn("/event-booking-platform");
+        when(request.getParameter("invite")).thenReturn(suspiciousToken);
+        when(users.authenticate(null, null)).thenReturn(new Profile(7L, "Sam", "sam@example.test", Role.CLIENT));
+
+        servlet.doPost(request, response);
+
+        verify(response).sendRedirect("/event-booking-platform/client");
+    }
+
+    @Test
+    void registrationPreservesValidInviteTokenInLoginRedirect() throws Exception {
+        String validToken = "InviteTokenAbCdEf123456";
+        String password = UUID.randomUUID().toString();
+        when(request.getServletPath()).thenReturn("/register");
+        when(request.getContextPath()).thenReturn("/event-booking-platform");
+        when(request.getParameter("nom")).thenReturn("Sam");
+        when(request.getParameter("email")).thenReturn("sam@example.test");
+        when(request.getParameter("password")).thenReturn(password);
+        when(request.getParameter("passwordConfirmation")).thenReturn(password);
+        when(request.getParameter("terms")).thenReturn("accepted");
+        when(request.getParameter("invite")).thenReturn(validToken);
+        when(users.register("Sam", "sam@example.test", password))
+                .thenReturn(new Profile(7L, "Sam", "sam@example.test", Role.CLIENT));
+
+        servlet.doPost(request, response);
+
+        verify(previous).setAttribute("registrationComplete", true);
+        verify(response).sendRedirect("/event-booking-platform/login?invite=" + validToken);
+    }
 }
