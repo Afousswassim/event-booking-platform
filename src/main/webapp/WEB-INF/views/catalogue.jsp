@@ -126,7 +126,23 @@
                                     <h3><c:out value="${event.title}" /></h3>
                                     <p class="explore-card-venue"><span aria-hidden="true">⌖</span> <span><c:out value="${event.venue}" /></span></p>
                                     <p class="explore-card-availability">
-                                        ${event.availablePlaces} ${event.availablePlaces eq 1 ? 'place disponible' : 'places disponibles'}
+                                        <c:choose>
+                                            <c:when test="${event.quotasActive and event.availablePlaces eq 0 and event.totalRemaining gt 0}">
+                                                Places publiques épuisées · ${event.totalRemaining} ${event.totalRemaining eq 1 ? 'place prioritaire restante' : 'places prioritaires restantes'}
+                                            </c:when>
+                                            <c:when test="${event.totalRemaining eq 0}">
+                                                Complet
+                                            </c:when>
+                                            <c:otherwise>
+                                                ${event.availablePlaces} ${event.availablePlaces eq 1 ? 'place disponible' : 'places disponibles'}
+                                                <c:if test="${event.quotasActive and event.priorityCode ne 'STANDARD'}">
+                                                    · <span class="explore-badge" style="position:static;display:inline-block;padding:.15rem .45rem;font-size:.75rem;margin-left:.25rem;background:${event.priorityCode eq 'VIP' ? '#F7CB7A' : '#5145E8'};color:${event.priorityCode eq 'VIP' ? '#0B1029' : '#FFFFFF'};">Accès <c:out value="${event.priorityLabel}" /></span>
+                                                </c:if>
+                                                <c:if test="${event.quotasActive and event.priorityCode eq 'STANDARD' and event.totalRemaining gt event.availablePlaces}">
+                                                    <small>(${event.totalRemaining - event.availablePlaces} prioritaire(s) réservée(s))</small>
+                                                </c:if>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </p>
                                     <span class="explore-card-description" hidden><c:out value="${event.description}" /></span>
                                     <div class="explore-card-footer">

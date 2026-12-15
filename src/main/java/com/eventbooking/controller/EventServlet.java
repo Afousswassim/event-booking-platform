@@ -1,9 +1,15 @@
 package com.eventbooking.controller;
 
 import com.eventbooking.model.Event;
+import com.eventbooking.model.PriorityLevel;
 import com.eventbooking.model.Role;
+import com.eventbooking.repository.ReservationRepository.QuotaUsageSummary;
 import com.eventbooking.security.AuthSession;
+import com.eventbooking.service.BookingRulesService;
 import com.eventbooking.service.EventService;
+import com.eventbooking.service.PriorityService;
+import com.eventbooking.service.PriorityService.EffectivePriority;
+import com.eventbooking.service.PriorityService.EventQuotaState;
 import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -26,6 +32,20 @@ public class EventServlet extends HttpServlet {
     @Inject
     private EventService events;
 
+    @Inject
+    private BookingRulesService bookingRules;
+
+    @Inject
+    private PriorityService priorities;
+
+    private BookingRulesService rulesService() {
+        return bookingRules != null ? bookingRules : new BookingRulesService();
+    }
+
+    private PriorityService priorityService() {
+        return priorities != null ? priorities : new PriorityService();
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         String path = request.getPathInfo();
@@ -36,16 +56,56 @@ public class EventServlet extends HttpServlet {
         Long id = eventId(path);
         Event event = id == null ? null : events.getPublishedEvent(id);
         Integer availablePlaces = null;
+        boolean bookingAllowed = false;
+        String bookingUnavailableReason = null;
+        int maxTicketsPerReservation = 0;
+        EffectivePriority effectivePriority = EffectivePriority.standard();
+        EventQuotaState quotaState = null;
         if (event == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-        } else if (event.getDateDebut().isAfter(LocalDateTime.now())) {
+        } else {
+            PriorityService prioritySvc = priorityService();
+            LocalDateTime now = prioritySvc.now();
             var identity = AuthSession.identity(request.getSession(false));
-            if (identity == null || identity.role() == Role.CLIENT) {
-                availablePlaces = events.getAvailablePlaces(id);
+            if (identity != null && identity.role() == Role.CLIENT) {
+                effectivePriority = prioritySvc.resolveEffectivePriority(identity.id(), event.getId(), now);
+            }
+            quotaState = priorities != null
+                    ? prioritySvc.getQuotaState(event, rulesService().getEffectiveRules(event.getId()), now)
+                    : PriorityService.computeQuotaState(event, rulesService().getEffectiveRules(event.getId()),
+                            new QuotaUsageSummary(0, 0, 0),
+                            Math.max(0, event.getCapacite() - events.getAvailablePlaces(id)), now);
+            int accessible = prioritySvc.accessiblePlaces(quotaState, effectivePriority.level());
+            if (event.getDateDebut().isAfter(now)) {
+                if (identity == null || identity.role() == Role.CLIENT) {
+                    availablePlaces = accessible;
+                    var availability = rulesService().checkBookingAvailability(event, accessible, now);
+                    bookingAllowed = availability.allowed();
+                    bookingUnavailableReason = availability.reason();
+                    if (!bookingAllowed && accessible == 0 && quotaState.totalRemaining() > 0) {
+                        var totalCheck = rulesService().checkBookingAvailability(event, quotaState.totalRemaining(), now);
+                        if (totalCheck.allowed()) {
+                            bookingUnavailableReason = prioritySvc.buildUnavailableReason(quotaState, effectivePriority.level());
+                        }
+                    }
+                    maxTicketsPerReservation = availability.maxAllowedPerOrder();
+                }
             }
         }
         request.setAttribute("availablePlaces", availablePlaces);
-        request.setAttribute("event", event == null ? null : toCard(event, availablePlaces));
+        request.setAttribute("bookingAllowed", bookingAllowed);
+        request.setAttribute("bookingUnavailableReason", bookingUnavailableReason);
+        request.setAttribute("maxTicketsPerReservation", maxTicketsPerReservation);
+        request.setAttribute("clientPriorityCode", effectivePriority.level().name());
+        request.setAttribute("clientPriorityLabel", effectivePriority.level().getLabel());
+        request.setAttribute("quotaState", quotaState);
+        request.setAttribute("event", event == null ? null : toCard(
+                event,
+                availablePlaces != null ? availablePlaces : (quotaState != null ? quotaState.totalRemaining() : null),
+                quotaState != null ? quotaState.publicRemaining() : (availablePlaces != null ? availablePlaces : 0),
+                quotaState != null ? quotaState.totalRemaining() : (availablePlaces != null ? availablePlaces : 0),
+                quotaState != null && quotaState.quotasActive(),
+                effectivePriority.level()));
         request.getRequestDispatcher("/WEB-INF/views/event.jsp").forward(request, response);
     }
 
@@ -54,10 +114,27 @@ public class EventServlet extends HttpServlet {
         String query = input.length() > 120 ? input.substring(0, 120) : input;
         String category = Objects.toString(request.getParameter("category"), "");
         String search = query.toLowerCase(Locale.ROOT);
+        var identity = AuthSession.identity(request.getSession(false));
+        boolean isClient = identity != null && identity.role() == Role.CLIENT;
+        PriorityService prioritySvc = priorityService();
+        LocalDateTime now = prioritySvc.now();
         var published = events.getPublishedEvents();
         var availability = events.getAvailablePlacesForPublishedEvents(published);
+        var quotaUsageByEvent = priorities != null ? events.getQuotaUsageByEvent() : java.util.Map.<Long, QuotaUsageSummary>of();
         List<EventCard> catalogue = published.stream()
-                .map(event -> toCard(event, availability.get(event.getId())))
+                .map(event -> {
+                    int totalRemaining = availability.getOrDefault(event.getId(), 0);
+                    int reservedTotal = Math.max(0, event.getCapacite() - totalRemaining);
+                    QuotaUsageSummary usage = quotaUsageByEvent.getOrDefault(event.getId(), new QuotaUsageSummary(0, 0, 0));
+                    EventQuotaState qState = PriorityService.computeQuotaState(
+                            event, rulesService().getEffectiveRules(event.getId()), usage, reservedTotal, now);
+                    EffectivePriority eff = isClient
+                            ? prioritySvc.resolveEffectivePriority(identity.id(), event.getId(), now)
+                            : EffectivePriority.standard();
+                    int accessible = prioritySvc.accessiblePlaces(qState, eff.level());
+                    return toCard(event, accessible, qState.publicRemaining(), qState.totalRemaining(),
+                            qState.quotasActive(), eff.level());
+                })
                 .toList();
         List<String> categories = catalogue.stream().map(EventCard::category).distinct().sorted().toList();
         request.setAttribute("catalogueReady", true);
@@ -80,6 +157,12 @@ public class EventServlet extends HttpServlet {
     }
 
     static EventCard toCard(Event event, Integer availablePlaces) {
+        int val = availablePlaces != null ? availablePlaces : 0;
+        return toCard(event, availablePlaces, val, val, false, PriorityLevel.STANDARD);
+    }
+
+    static EventCard toCard(Event event, Integer availablePlaces, int publicRemaining, int totalRemaining,
+                            boolean quotasActive, PriorityLevel priorityLevel) {
         String category = event.getCategory().getNom();
         String name = event.getTitre().toLowerCase(Locale.ROOT);
         String theme = category.toLowerCase(Locale.ROOT);
@@ -90,12 +173,16 @@ public class EventServlet extends HttpServlet {
         else if (theme.contains("tech") || theme.contains("conférence")) image = "event-tech.jpg";
         String price = event.getPrix().signum() == 0 ? "Gratuit" : NumberFormat.getNumberInstance(Locale.FRENCH).format(event.getPrix()) + " MAD";
         var starts = event.getDateDebut();
+        PriorityLevel effective = priorityLevel != null ? priorityLevel : PriorityLevel.STANDARD;
         return new EventCard(event.getId(), event.getTitre(), event.getDescription(), event.getLieu(), category,
-                starts.toString(), DATE.format(starts), TIME.format(starts), price, image, availablePlaces);
+                starts.toString(), DATE.format(starts), TIME.format(starts), price, image, availablePlaces,
+                publicRemaining, totalRemaining, quotasActive, effective.name(), effective.getLabel());
     }
 
     public record EventCard(long id, String title, String description, String venue, String category,
-                            String start, String date, String time, String price, String image, Integer availablePlaces) {
+                            String start, String date, String time, String price, String image, Integer availablePlaces,
+                            int publicRemaining, int totalRemaining, boolean quotasActive,
+                            String priorityCode, String priorityLabel) {
         public long getId() { return id; }
         public String getTitle() { return title; }
         public String getDescription() { return description; }
@@ -107,6 +194,11 @@ public class EventServlet extends HttpServlet {
         public String getPrice() { return price; }
         public String getImage() { return image; }
         public Integer getAvailablePlaces() { return availablePlaces; }
+        public int getPublicRemaining() { return publicRemaining; }
+        public int getTotalRemaining() { return totalRemaining; }
+        public boolean isQuotasActive() { return quotasActive; }
+        public String getPriorityCode() { return priorityCode; }
+        public String getPriorityLabel() { return priorityLabel; }
 
         boolean matches(String query, String selectedCategory) {
             return (selectedCategory.isEmpty() || category.equals(selectedCategory))

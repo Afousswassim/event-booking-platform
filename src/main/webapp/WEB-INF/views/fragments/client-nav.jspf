@@ -4,6 +4,7 @@
         <a href="${ctx}/client" ${clientTab eq 'overview' ? 'aria-current="page"' : ''}>Vue d’ensemble</a>
         <a href="${ctx}/my-reservations" ${clientTab eq 'reservations' ? 'aria-current="page"' : ''}>Mes réservations</a>
         <a href="${ctx}/my-tickets" ${clientTab eq 'tickets' ? 'aria-current="page"' : ''}>Mes billets</a>
+        <a href="${ctx}/client/notifications" ${clientTab eq 'notifications' ? 'aria-current="page"' : ''}>Notifications</a>
         <a href="${ctx}/client/profile" ${clientTab eq 'profile' ? 'aria-current="page"' : ''}>Mon profil</a>
         <a href="${ctx}/events#catalogue">Explorer les événements</a>
     </div>

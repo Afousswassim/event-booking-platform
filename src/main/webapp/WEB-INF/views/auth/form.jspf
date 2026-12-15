@@ -31,13 +31,18 @@
         <section class="auth-panel" aria-labelledby="auth-title">
             <div class="auth-content">
                 <nav class="auth-tabs" aria-label="Authentification">
-                    <a href="${ctx}/login" ${registering ? '' : 'aria-current="page"'}>Connexion</a>
-                    <a href="${ctx}/register" ${registering ? 'aria-current="page"' : ''}>Inscription</a>
+                    <c:url var="loginTabUrl" value="/login"><c:if test="${not empty requestScope.inviteToken}"><c:param name="invite" value="${requestScope.inviteToken}" /></c:if></c:url>
+                    <c:url var="registerTabUrl" value="/register"><c:if test="${not empty requestScope.inviteToken}"><c:param name="invite" value="${requestScope.inviteToken}" /></c:if></c:url>
+                    <a href="<c:out value='${loginTabUrl}' />" ${registering ? '' : 'aria-current="page"'}>Connexion</a>
+                    <a href="<c:out value='${registerTabUrl}' />" ${registering ? 'aria-current="page"' : ''}>Inscription</a>
                 </nav>
                 <div class="auth-heading">
                     <h1 id="auth-title">${registering ? 'Rejoignez Evently.' : 'Heureux de vous revoir.'}</h1>
                     <p>${registering ? 'Créez votre compte et commencez à vivre des expériences inoubliables.' : 'Connectez-vous pour retrouver vos réservations et vos billets.'}</p>
                 </div>
+                <c:if test="${not empty requestScope.inviteToken}">
+                    <p class="auth-notice auth-notice-success" role="status">Lien d’invitation détecté : ${registering ? 'créez votre compte' : 'connectez-vous avec votre compte client'} pour poursuivre votre réservation.</p>
+                </c:if>
                 <c:if test="${requestScope.registrationComplete}">
                     <p class="auth-notice auth-notice-success" role="status">Votre compte est créé. Vous pouvez vous connecter.</p>
                 </c:if>
@@ -46,6 +51,9 @@
                     <input type="hidden" name="csrfToken" value="<c:out value='${requestScope.csrfToken}' />">
                     <c:if test="${not registering and not empty bookingEventId}">
                         <input type="hidden" name="eventId" value="${bookingEventId}">
+                    </c:if>
+                    <c:if test="${not empty requestScope.inviteToken}">
+                        <input type="hidden" name="invite" value="<c:out value='${requestScope.inviteToken}' />">
                     </c:if>
                     <c:if test="${registering}">
                         <div class="auth-field">
@@ -100,8 +108,8 @@
                 </form>
                 <p class="auth-switch">
                     <c:choose>
-                        <c:when test="${registering}">Déjà membre ? <a href="${ctx}/login">Se connecter</a></c:when>
-                        <c:otherwise>Pas encore de compte ? <a href="${ctx}/register">S’inscrire</a></c:otherwise>
+                        <c:when test="${registering}">Déjà membre ? <a href="<c:out value='${loginTabUrl}' />">Se connecter</a></c:when>
+                        <c:otherwise>Pas encore de compte ? <a href="<c:out value='${registerTabUrl}' />">S’inscrire</a></c:otherwise>
                     </c:choose>
                 </p>
             </div>

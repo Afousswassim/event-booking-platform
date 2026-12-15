@@ -20,6 +20,9 @@
                 ${pass.status eq 'UTILISE' ? 'Utilisé' : (pass.status eq 'ANNULE' ? 'Annulé' : 'Valide')}
                 <c:if test="${pass.upcoming}"> · À venir</c:if>
             </span>
+            <c:if test="${pass.sourceCode eq 'INVITATION'}">
+                <span class="ticket-pass-category" style="margin-left:.35rem; background:#eeeaff; color:#4637bc;">Invitation</span>
+            </c:if>
             <p class="ticket-venue"><c:out value="${pass.event.venue}" /></p>
             <dl>
                 <div><dt>Titulaire</dt><dd><c:out value="${sessionScope.userName}" /></dd></div>

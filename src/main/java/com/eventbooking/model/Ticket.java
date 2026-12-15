@@ -28,6 +28,10 @@ public class Ticket implements Serializable {
     @Column(name = "date_utilisation")
     private LocalDateTime dateUtilisation;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "consumed_bucket", length = 20)
+    private PriorityLevel consumedBucket;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reservation_id", nullable = false)
     private Reservation reservation;
@@ -71,6 +75,14 @@ public class Ticket implements Serializable {
 
     public void setDateUtilisation(LocalDateTime dateUtilisation) {
         this.dateUtilisation = dateUtilisation;
+    }
+
+    public PriorityLevel getConsumedBucket() {
+        return consumedBucket;
+    }
+
+    public void setConsumedBucket(PriorityLevel consumedBucket) {
+        this.consumedBucket = consumedBucket;
     }
 
     public Reservation getReservation() {

@@ -3,6 +3,7 @@ package com.eventbooking.controller;
 import com.eventbooking.security.AuthResponse;
 import com.eventbooking.security.AuthSession;
 import com.eventbooking.model.Role;
+import com.eventbooking.service.InvitationService;
 import com.eventbooking.service.UserService;
 import com.eventbooking.service.UserService.Profile;
 import jakarta.inject.Inject;
@@ -17,11 +18,12 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Objects;
 
-@WebServlet({"/auth/*", "/login", "/register", "/logout", "/admin", "/agent"})
+@WebServlet({"/auth/*", "/login", "/register", "/logout"})
 public class AuthServlet extends HttpServlet {
     private static final String FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
     static final String USER_NAME = "userName";
     private static final String REGISTRATION_COMPLETE = "registrationComplete";
+    private static final String REGISTRATION_INVITE = AuthServlet.class.getName() + ".registrationInvite";
 
     @Inject
     private UserService users;
@@ -44,10 +46,6 @@ public class AuthServlet extends HttpServlet {
                     AuthResponse.json(response, 200, userBody(users.profile(identity.id())));
                 }
                 case "/access/client", "/access/admin", "/access/agent" -> response.setStatus(204);
-                case "/admin", "/agent" -> {
-                    request.setAttribute(AuthSession.CSRF, AuthSession.csrfToken(request.getSession(false)));
-                    request.getRequestDispatcher("/WEB-INF/views/auth/account.jsp").forward(request, response);
-                }
                 case "/register", "/login", "/logout" -> methodNotAllowed(response, "POST");
                 default -> AuthResponse.error(response, 404, "not_found");
             }
@@ -79,7 +77,7 @@ public class AuthServlet extends HttpServlet {
                         response.setStatus(204);
                     }
                 }
-                case "/csrf", "/access/client", "/access/admin", "/access/agent", "/admin", "/agent" ->
+                case "/csrf", "/access/client", "/access/admin", "/access/agent" ->
                     methodNotAllowed(response, "GET, HEAD");
                 default -> AuthResponse.error(response, 404, "not_found");
             }
@@ -105,9 +103,17 @@ public class AuthServlet extends HttpServlet {
                     }
                 }
                 Profile profile = users.register(request.getParameter("nom"), email, password);
+                String inviteToken = safeInviteToken(request.getParameter("invite"));
                 if (isLegacyForm(request)) {
-                    request.getSession(false).setAttribute(REGISTRATION_COMPLETE, true);
-                    String destination = request.getContextPath() + "/login";
+                    HttpSession regSession = request.getSession(false);
+                    if (regSession != null) {
+                        regSession.setAttribute(REGISTRATION_COMPLETE, true);
+                        if (inviteToken != null) {
+                            regSession.setAttribute(REGISTRATION_INVITE, inviteToken);
+                        }
+                    }
+                    String destination = request.getContextPath() + "/login"
+                            + (inviteToken != null ? "?invite=" + inviteToken : "");
                     if (wantsJson(request)) {
                         AuthResponse.json(response, 201, Json.createObjectBuilder()
                                 .add("user", profileJson(profile)).add("redirectUrl", destination).build());
@@ -129,9 +135,14 @@ public class AuthServlet extends HttpServlet {
                 session.setAttribute(USER_NAME, profile.nom());
                 session.setAttribute("userRole", profile.role());
                 Long eventId = ReservationServlet.positiveId(request.getParameter("eventId"));
+                String inviteToken = safeInviteToken(request.getParameter("invite"));
                 String destination = request.getContextPath() + profile.role().getHomePath();
-                if (profile.role() == Role.CLIENT && eventId != null) {
-                    destination = request.getContextPath() + "/my-reservations?eventId=" + eventId;
+                if (profile.role() == Role.CLIENT) {
+                    if (inviteToken != null) {
+                        destination = request.getContextPath() + "/invite/" + inviteToken;
+                    } else if (eventId != null) {
+                        destination = request.getContextPath() + "/my-reservations?eventId=" + eventId;
+                    }
                 }
                 if (isLegacyForm(request)) {
                     response.sendRedirect(destination);
@@ -158,6 +169,7 @@ public class AuthServlet extends HttpServlet {
         if (isLegacyForm(request) && !wantsJson(request) && forwardLegacyForm(request, response, switch (failure.problem()) {
             case INVALID_NAME -> "Nom invalide";
             case INVALID_EMAIL -> "Adresse e-mail invalide";
+            case INVALID_PHONE -> "Numéro de téléphone invalide";
             case INVALID_PASSWORD -> "Mot de passe invalide";
             case EMAIL_TAKEN -> "Cette adresse e-mail est déjà utilisée";
             case INVALID_CREDENTIALS, ACCOUNT_UNAVAILABLE -> "Email ou mot de passe incorrect";
@@ -167,6 +179,7 @@ public class AuthServlet extends HttpServlet {
         switch (failure.problem()) {
             case INVALID_NAME -> AuthResponse.error(response, 400, "invalid_name");
             case INVALID_EMAIL -> AuthResponse.error(response, 400, "invalid_email");
+            case INVALID_PHONE -> AuthResponse.error(response, 400, "invalid_phone");
             case INVALID_PASSWORD -> AuthResponse.error(response, 400, "invalid_password");
             case INVALID_CREDENTIALS -> AuthResponse.error(response, 401, "invalid_credentials");
             case EMAIL_TAKEN -> AuthResponse.error(response, 409, "email_taken");
@@ -193,6 +206,15 @@ public class AuthServlet extends HttpServlet {
         }
         HttpSession session = request.getSession(true);
         request.setAttribute(AuthSession.CSRF, AuthSession.csrfToken(session));
+        String inviteToken = safeInviteToken(request.getParameter("invite"));
+        if (inviteToken == null && "/login".equals(request.getServletPath())
+                && session.getAttribute(REGISTRATION_INVITE) instanceof String storedInvite) {
+            inviteToken = safeInviteToken(storedInvite);
+            session.removeAttribute(REGISTRATION_INVITE);
+        }
+        if (inviteToken != null) {
+            request.setAttribute("inviteToken", inviteToken);
+        }
         if ("/login".equals(request.getServletPath())) {
             request.setAttribute("bookingEventId", ReservationServlet.positiveId(request.getParameter("eventId")));
         }
@@ -204,6 +226,12 @@ public class AuthServlet extends HttpServlet {
         }
         request.getRequestDispatcher(view).forward(request, response);
         return true;
+    }
+
+    private static String safeInviteToken(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        return InvitationService.isValidTokenFormat(trimmed) ? trimmed : null;
     }
 
     private static void rejectRegistrationForm(HttpServletRequest request, HttpServletResponse response,

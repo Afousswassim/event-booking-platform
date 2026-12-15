@@ -11,6 +11,14 @@
     <div class="reservation-card-body">
         <div class="reservation-meta">
             <span class="reservation-reference">EVT-${booking.id}</span>
+            <span class="booking-badge"><c:out value="${booking.sourceLabel}" /><c:if test="${booking.sourceCode eq 'INVITATION' and not empty booking.invitationLabel}"> · <c:out value="${booking.invitationLabel}" /></c:if></span>
+            <span class="booking-badge" style="background:${booking.priorityCode eq 'VIP' ? '#F7CB7A' : (booking.priorityCode eq 'PRIORITY' ? '#5145E8' : '#efeefe')};color:${booking.priorityCode eq 'PRIORITY' ? '#FFFFFF' : '#0B1029'};"><c:out value="${booking.priorityLabel}" /></span>
+            <c:if test="${booking.cancellationStatusCode eq 'PENDING'}">
+                <span class="booking-badge" style="background:#fff4d6;color:#8c6212;">Demande d’annulation en attente</span>
+            </c:if>
+            <c:if test="${booking.cancellationStatusCode eq 'REJECTED' and booking.status ne 'Annulée'}">
+                <span class="booking-badge" style="background:#fde8e4;color:#993824;">Demande refusée</span>
+            </c:if>
             <span class="ticket-status" data-status="${booking.group eq 'cancelled' ? 'ANNULE' : (booking.group eq 'finished' ? 'UTILISE' : 'VALIDE')}"><c:out value="${booking.status}" /></span>
         </div>
         <h3 id="reservation-${booking.id}"><c:out value="${booking.event.title}" /></h3>

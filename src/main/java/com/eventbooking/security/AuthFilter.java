@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 @WebFilter(urlPatterns = {"/auth/*", "/login", "/register", "/logout",
-        "/client/*", "/admin/*", "/agent/*", "/my-reservations", "/my-tickets"})
+        "/client/*", "/admin/*", "/agent/*", "/my-reservations", "/my-tickets", "/invite/*"})
 public class AuthFilter implements Filter {
     public static final String CSRF_HEADER = "X-CSRF-Token";
     public static final String CSRF_FIELD = "csrfToken";
@@ -35,9 +35,10 @@ public class AuthFilter implements Filter {
 
         HttpSession session = request.getSession(false);
         AuthSession.Identity identity = AuthSession.identity(session);
-        if (!isPublic(path)) {
+        boolean readMethod = "GET".equals(method) || "HEAD".equals(method);
+        if (!isPublic(path, readMethod)) {
             if (identity == null) {
-                if ((isClientPage(path) || isAccountPage(path)) && (method.equals("GET") || method.equals("HEAD"))) {
+                if ((isClientPage(path) || isAccountPage(path)) && readMethod) {
                     String eventId = "/my-reservations".equals(path) ? request.getParameter("eventId") : null;
                     String continuation = eventId != null && eventId.matches("[1-9][0-9]{0,18}") ? "?eventId=" + eventId : "";
                     response.sendRedirect(request.getContextPath() + "/login" + continuation);
@@ -48,7 +49,7 @@ public class AuthFilter implements Filter {
             }
             Role required = requiredRole(path);
             if (required != null && identity.role() != required) {
-                AuthResponse.error(response, 403, "forbidden");
+                respondForbidden(request, response, path, method, identity);
                 return;
             }
         }
@@ -71,16 +72,23 @@ public class AuthFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    private static boolean isPublic(String path) {
+    private static boolean isPublic(String path, boolean readMethod) {
+        if (readMethod && isInvitePath(path)) {
+            return true;
+        }
         return switch (path) {
             case "/auth/csrf", "/auth/register", "/auth/login", "/register", "/login" -> true;
             default -> false;
         };
     }
 
+    private static boolean isInvitePath(String path) {
+        return path.equals("/invite") || path.startsWith("/invite/");
+    }
+
     private static Role requiredRole(String path) {
         if (path.equals("/auth/access/client") || path.equals("/client") || path.startsWith("/client/")
-                || isClientPage(path)) {
+                || isClientPage(path) || isInvitePath(path)) {
             return Role.CLIENT;
         }
         if (path.equals("/auth/access/admin") || path.equals("/admin") || path.startsWith("/admin/")) {
@@ -96,8 +104,31 @@ public class AuthFilter implements Filter {
         return path.equals("/my-reservations") || path.equals("/my-tickets");
     }
 
+    private static void respondForbidden(HttpServletRequest request, HttpServletResponse response,
+                                         String path, String method, AuthSession.Identity identity)
+            throws IOException, ServletException {
+        boolean isApiRoute = path.equals("/auth") || path.startsWith("/auth/");
+        String accept = Objects.toString(request.getHeader("Accept"), "");
+        boolean wantsHtml = !isApiRoute
+                && ("GET".equals(method) || "HEAD".equals(method))
+                && accept.contains("text/html")
+                && !accept.contains("application/json");
+        if (wantsHtml) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            request.setAttribute("forbiddenHomePath", identity.role().getHomePath());
+            request.getRequestDispatcher("/WEB-INF/views/error/403.jsp").forward(request, response);
+            return;
+        }
+        AuthResponse.error(response, 403, "forbidden");
+    }
+
     private static boolean isAccountPage(String path) {
-        return path.equals(Role.CLIENT.getHomePath()) || path.equals(Role.ADMIN.getHomePath())
-                || path.equals(Role.AGENT.getHomePath()) || path.equals("/client/profile");
+        return path.equals(Role.CLIENT.getHomePath())
+                || path.equals(Role.ADMIN.getHomePath())
+                || path.startsWith(Role.ADMIN.getHomePath() + "/")
+                || path.equals(Role.AGENT.getHomePath())
+                || path.startsWith(Role.AGENT.getHomePath() + "/")
+                || path.equals("/client/profile")
+                || path.equals("/client/notifications");
     }
 }

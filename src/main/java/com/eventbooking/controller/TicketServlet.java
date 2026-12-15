@@ -1,6 +1,7 @@
 package com.eventbooking.controller;
 
 import com.eventbooking.model.EventStatus;
+import com.eventbooking.model.ReservationSource;
 import com.eventbooking.model.ReservationStatus;
 import com.eventbooking.model.Ticket;
 import com.eventbooking.model.TicketStatus;
@@ -94,8 +95,16 @@ public class TicketServlet extends HttpServlet {
             request.setAttribute("ticketError", "Saisissez un code de billet valide.");
         } else {
             try {
-                tickets.validerTicket(code);
+                Ticket validated = tickets.validerTicket(code);
                 request.setAttribute("ticketSuccess", true);
+                request.setAttribute("validatedCode", validated.getCodeUnique());
+                if (validated.getReservation() != null) {
+                    request.setAttribute("validatedRef", "EVT-" + validated.getReservation().getId());
+                    request.setAttribute("validatedBeneficiary", validated.getReservation().getDisplayBeneficiaryName());
+                    if (validated.getReservation().getEvent() != null) {
+                        request.setAttribute("validatedEvent", validated.getReservation().getEvent().getTitre());
+                    }
+                }
             } catch (IllegalArgumentException invalid) {
                 response.setStatus(HttpServletResponse.SC_NOT_FOUND);
                 request.setAttribute("ticketError", "Aucun billet ne correspond à ce code.");
@@ -109,12 +118,13 @@ public class TicketServlet extends HttpServlet {
 
     private static void showAgent(HttpServletRequest request, HttpServletResponse response)
             throws IOException, ServletException {
+        request.setAttribute("agentTab", "tickets");
         request.setAttribute("csrfToken", AuthSession.csrfToken(request.getSession(false)));
         request.getRequestDispatcher("/WEB-INF/views/ticket-validation.jsp").forward(request, response);
     }
 
     public record Pass(long id, long reservationId, String code, TicketStatus status,
-                       boolean upcoming, EventServlet.EventCard event) {
+                       boolean upcoming, String sourceCode, String sourceLabel, EventServlet.EventCard event) {
         static Pass from(Ticket ticket, LocalDateTime now) {
             var reservation = ticket.getReservation();
             var event = reservation.getEvent();
@@ -122,8 +132,9 @@ public class TicketServlet extends HttpServlet {
                     ? TicketStatus.ANNULE : ticket.getStatut();
             boolean upcoming = status == TicketStatus.VALIDE && event.getStatut() == EventStatus.PUBLIE
                     && event.getDateDebut().isAfter(now);
+            ReservationSource source = reservation.getSource() != null ? reservation.getSource() : ReservationSource.ONLINE;
             return new Pass(ticket.getId(), reservation.getId(), ticket.getCodeUnique(), status, upcoming,
-                    EventServlet.toCard(event, null));
+                    source.name(), AdminWebHelper.sourceLabel(source), EventServlet.toCard(event, null));
         }
 
         public long getId() { return id; }
@@ -131,6 +142,8 @@ public class TicketServlet extends HttpServlet {
         public String getCode() { return code; }
         public TicketStatus getStatus() { return status; }
         public boolean isUpcoming() { return upcoming; }
+        public String getSourceCode() { return sourceCode; }
+        public String getSourceLabel() { return sourceLabel; }
         public EventServlet.EventCard getEvent() { return event; }
     }
 }

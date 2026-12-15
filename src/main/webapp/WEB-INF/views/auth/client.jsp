@@ -15,7 +15,12 @@
         <header class="client-hero">
             <div class="site-container client-hero-content">
                 <div>
-                    <p class="site-kicker">Mon espace client</p>
+                    <p class="site-kicker">
+                        Mon espace client
+                        <c:if test="${not empty clientPriorityCode and clientPriorityCode ne 'STANDARD'}">
+                            · <span style="display:inline-block;padding:.18rem .6rem;border-radius:999px;font-size:.78rem;font-weight:700;background:${clientPriorityCode eq 'VIP' ? '#F7CB7A' : '#5145E8'};color:${clientPriorityCode eq 'VIP' ? '#0B1029' : '#FFFFFF'};">Statut <c:out value="${clientPriorityLabel}" /></span>
+                        </c:if>
+                    </p>
                     <h1>Bonjour, <c:out value="${clientName}" /> <span aria-hidden="true">👋</span></h1>
                     <p>Bienvenue dans votre espace Evently. Retrouvez vos prochaines sorties et vos billets au même endroit.</p>
                 </div>
@@ -54,6 +59,9 @@
                                         <img src="${ctx}/images/<c:out value='${booking.event.image}' />" alt="" width="416" height="240" loading="lazy">
                                         <div class="client-booking-body">
                                             <span class="client-status">Confirmée</span>
+                                            <c:if test="${booking.priorityCode eq 'VIP' or booking.priorityCode eq 'PRIORITY'}">
+                                                <span class="client-status" style="background:${booking.priorityCode eq 'VIP' ? '#F7CB7A' : '#5145E8'};color:${booking.priorityCode eq 'VIP' ? '#0B1029' : '#FFFFFF'};"><c:out value="${booking.priorityLabel}" /></span>
+                                            </c:if>
                                             <h3><c:out value="${booking.event.title}" /></h3>
                                             <p><time datetime="${booking.event.start}"><c:out value="${booking.event.date}" /> · <c:out value="${booking.event.time}" /></time></p>
                                             <p><c:out value="${booking.event.venue}" /></p>

@@ -1,15 +1,20 @@
 package com.eventbooking.service;
 
+import com.eventbooking.model.EventStatus;
+import com.eventbooking.model.PriorityLevel;
 import com.eventbooking.model.Reservation;
 import com.eventbooking.model.ReservationStatus;
 import com.eventbooking.model.Ticket;
 import com.eventbooking.model.TicketStatus;
+import com.eventbooking.repository.EventRepository;
+import com.eventbooking.repository.ReservationRepository;
 import com.eventbooking.repository.TicketRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -21,11 +26,25 @@ public class TicketService {
     @Inject
     private TicketRepository ticketRepository;
 
+    @Inject
+    private ReservationRepository reservationRepository;
+
+    @Inject
+    private EventRepository eventRepository;
+
     public TicketService() {
     }
 
     public TicketService(TicketRepository ticketRepository) {
+        this(ticketRepository, null, null);
+    }
+
+    public TicketService(TicketRepository ticketRepository,
+                         ReservationRepository reservationRepository,
+                         EventRepository eventRepository) {
         this.ticketRepository = ticketRepository;
+        this.reservationRepository = reservationRepository;
+        this.eventRepository = eventRepository;
     }
 
     /**
@@ -33,12 +52,33 @@ public class TicketService {
      */
     @Transactional
     public Ticket createTicket(Reservation reservation) {
+        Ticket ticket = issueTicket(reservation);
+        return ticketRepository.save(ticket);
+    }
+
+    /**
+     * Génère et rattache un ticket numérique unique à une réservation dans le contexte d'une transaction existante.
+     */
+    public Ticket issueTicket(Reservation reservation) {
         if (reservation == null) {
             throw new IllegalArgumentException("La réservation associée est obligatoire.");
         }
         String codeUnique = UUID.randomUUID().toString();
         Ticket ticket = new Ticket(codeUnique, reservation);
-        return ticketRepository.save(ticket);
+        ticket.setConsumedBucket(PriorityLevel.STANDARD);
+        reservation.addTicket(ticket);
+        return ticket;
+    }
+
+    /**
+     * Génère et rattache un ticket numérique unique à une réservation avec traçabilité du compartiment de quota consommé.
+     */
+    public Ticket issueTicket(Reservation reservation, PriorityLevel consumedBucket) {
+        Ticket ticket = issueTicket(reservation);
+        if (ticket != null && consumedBucket != null) {
+            ticket.setConsumedBucket(consumedBucket);
+        }
+        return ticket;
     }
 
     public Ticket getTicketById(Long id) {
@@ -60,12 +100,26 @@ public class TicketService {
         return ticketRepository.findByReservation(reservationId);
     }
 
+    public boolean hasUsedTicketForReservation(Long reservationId) {
+        return ticketRepository != null && ticketRepository.existsUsedTicketForReservation(reservationId);
+    }
+
+    public Set<Long> findReservationIdsWithUsedTickets(List<Long> reservationIds) {
+        return ticketRepository != null
+                ? ticketRepository.findReservationIdsWithUsedTickets(reservationIds)
+                : Set.of();
+    }
+
     public List<Ticket> getTicketsByUser(long userId) {
         return ticketRepository.findByUser(userId);
     }
 
     public Ticket getTicketForUser(long ticketId, long userId) {
         return ticketRepository.findByIdForUser(ticketId, userId);
+    }
+
+    public Ticket getTicketForAgent(long ticketId, long agentId) {
+        return ticketRepository.findByIdForAgent(ticketId, agentId);
     }
 
     /**
@@ -82,13 +136,33 @@ public class TicketService {
             throw new IllegalArgumentException("Le code du ticket ne peut pas être vide.");
         }
 
-        // Acquisition d'un verrou pessimiste pour empêcher la double validation concurrente
-        Ticket ticket = ticketRepository.findByCodeUniqueWithLock(codeUnique.trim());
+        String trimmed = codeUnique.trim();
+        Ticket ticket;
+        if (reservationRepository != null && eventRepository != null) {
+            Long[] scope = ticketRepository.findLockScopeIdsByCodeUnique(trimmed);
+            if (scope == null) {
+                throw new IllegalArgumentException("Ticket invalide : aucun ticket trouvé avec le code " + codeUnique);
+            }
+            // Ordre canonique des verrous : Event -> Reservation -> Ticket (sans préchargement L1 ni deadlock)
+            if (scope[2] != null) {
+                eventRepository.findByIdWithLock(scope[2]);
+            }
+            if (scope[1] != null) {
+                reservationRepository.findByIdWithLock(scope[1]);
+            }
+            ticket = ticketRepository.findByIdWithLock(scope[0]);
+        } else {
+            ticket = ticketRepository.findByCodeUniqueWithLock(trimmed);
+        }
         if (ticket == null) {
             throw new IllegalArgumentException("Ticket invalide : aucun ticket trouvé avec le code " + codeUnique);
         }
 
-        // Vérification de la réservation associée
+        // Vérification de l'événement et de la réservation associée
+        if (ticket.getReservation() != null && ticket.getReservation().getEvent() != null
+                && ticket.getReservation().getEvent().getStatut() == EventStatus.ANNULE) {
+            throw new IllegalStateException("Validation refusée : l’événement associé à ce ticket a été annulé.");
+        }
         if (ticket.getReservation() != null && ticket.getReservation().getStatut() == ReservationStatus.ANNULEE) {
             throw new IllegalStateException("Validation refusée : la réservation associée à ce ticket a été annulée.");
         }
@@ -108,6 +182,13 @@ public class TicketService {
         ticket.setStatut(TicketStatus.UTILISE);
         ticket.setDateUtilisation(LocalDateTime.now());
 
-        return ticketRepository.update(ticket);
+        Ticket updated = ticketRepository.update(ticket);
+        if (updated != null && updated.getReservation() != null) {
+            updated.getReservation().getDisplayBeneficiaryName();
+            if (updated.getReservation().getEvent() != null) {
+                updated.getReservation().getEvent().getTitre();
+            }
+        }
+        return updated;
     }
 }

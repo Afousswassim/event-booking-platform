@@ -87,6 +87,9 @@
                                         <img src="${ctx}/images/<c:out value='${event.image}' />" width="96" height="96" alt="">
                                         <div>
                                             <span class="booking-badge"><c:out value="${event.category}" /></span>
+                                            <c:if test="${not empty clientPriorityCode and clientPriorityCode ne 'STANDARD'}">
+                                                <span class="booking-badge" style="background:${clientPriorityCode eq 'VIP' ? '#F7CB7A' : '#5145E8'};color:${clientPriorityCode eq 'VIP' ? '#0B1029' : '#FFFFFF'};">Statut <c:out value="${clientPriorityLabel}" /></span>
+                                            </c:if>
                                             <h3><c:out value="${event.title}" /></h3>
                                             <p><c:out value="${event.venue}" /></p>
                                             <p><time datetime="<c:out value='${event.start}' />"><c:out value="${event.date}" /> · <c:out value="${event.time}" /></time></p>
@@ -108,7 +111,12 @@
                                             <button type="button" data-quantity-change="1" aria-label="Ajouter un billet" hidden>+</button>
                                         </div>
                                     </div>
-                                    <p class="booking-stock" id="booking-stock">${event.availablePlaces} ${event.availablePlaces eq 1 ? 'place restante' : 'places restantes'}</p>
+                                    <p class="booking-stock" id="booking-stock">
+                                        ${event.availablePlaces} ${event.availablePlaces eq 1 ? 'place accessible' : 'places accessibles'}
+                                        <c:if test="${not empty quotaState and quotaState.quotasActive}">
+                                            (Publiques : ${quotaState.publicRemaining}, Prioritaires : ${quotaState.protectedPriorityRemaining}, VIP : ${quotaState.protectedVipRemaining})
+                                        </c:if>
+                                    </p>
                                     <div class="booking-actions">
                                         <a class="booking-link" href="${ctx}/events/${event.id}">Détails de l’événement</a>
                                         <button class="button button-primary" type="button" data-booking-next hidden>Continuer <span aria-hidden="true">↗</span></button>

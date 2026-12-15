@@ -60,6 +60,24 @@ public class EventRepository {
                 .getSingleResultOrNull();
     }
 
+    public Event findByIdWithCategory(Long id) {
+        if (id == null) return null;
+        return em.createQuery("SELECT e FROM Event e JOIN FETCH e.category WHERE e.id = :id", Event.class)
+                .setParameter("id", id)
+                .getSingleResultOrNull();
+    }
+
+    public List<Event> findUpcomingPublished(java.time.LocalDateTime now, int limit) {
+        return em.createQuery(
+                "SELECT e FROM Event e JOIN FETCH e.category " +
+                "WHERE e.statut = :statut AND e.dateDebut >= :now ORDER BY e.dateDebut ASC",
+                Event.class)
+                .setParameter("statut", EventStatus.PUBLIE)
+                .setParameter("now", now)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
     @Transactional
     public Event save(Event event) {
         em.persist(event);

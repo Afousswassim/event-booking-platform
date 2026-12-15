@@ -25,6 +25,8 @@
                     <input id="client-name" name="nom" autocomplete="name" maxlength="100" value="<c:out value='${clientName}' />" required>
                     <label for="client-email">Adresse email</label>
                     <input id="client-email" name="email" type="email" autocomplete="email" maxlength="150" value="<c:out value='${clientEmail}' />" required>
+                    <label for="client-phone">Téléphone SMS (optionnel, format +212 ou 06…)</label>
+                    <input id="client-phone" name="telephone" type="tel" autocomplete="tel" maxlength="30" placeholder="+212612345678" value="<c:out value='${clientTelephone}' />">
                     <label for="client-password">Mot de passe actuel</label>
                     <input id="client-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="72" required>
                     <button type="submit" class="button button-primary">Enregistrer les modifications</button>

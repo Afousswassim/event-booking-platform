@@ -65,8 +65,25 @@ public class UserService {
 
     @Transactional
     public Profile updateProfile(long id, String name, String email, String currentPassword) {
+        return updateProfile(id, name, email, null, false, currentPassword);
+    }
+
+    @Transactional
+    public Profile updateProfile(long id, String name, String email, String telephone, String currentPassword) {
+        return updateProfile(id, name, email, telephone, true, currentPassword);
+    }
+
+    private Profile updateProfile(long id, String name, String email, String telephone,
+                                  boolean updatePhone, String currentPassword) {
         String validName = validateName(name);
         String validEmail = validateEmail(email);
+        String validPhone = null;
+        if (updatePhone && telephone != null && !telephone.trim().isEmpty()) {
+            validPhone = PhoneUtils.normalizeToE164(telephone);
+            if (validPhone == null) {
+                throw new Failure(Problem.INVALID_PHONE);
+            }
+        }
         User user = requireUser(users.findByIdForUpdate(id));
         if (!PasswordUtils.matches(currentPassword, user.getPasswordHash())) {
             throw new Failure(Problem.INVALID_CREDENTIALS);
@@ -74,6 +91,9 @@ public class UserService {
         requireAvailableEmail(validEmail, id);
         user.setNom(validName);
         user.setEmail(validEmail);
+        if (updatePhone) {
+            user.setTelephone(validPhone);
+        }
         try {
             users.flush();
         } catch (PersistenceException failure) {
@@ -132,14 +152,18 @@ public class UserService {
         return failure;
     }
 
-    public record Profile(long id, String nom, String email, Role role) {
+    public record Profile(long id, String nom, String email, String telephone, Role role) {
+        public Profile(long id, String nom, String email, Role role) {
+            this(id, nom, email, null, role);
+        }
+
         private static Profile from(User user) {
-            return new Profile(user.getId(), user.getNom(), user.getEmail(), user.getRole());
+            return new Profile(user.getId(), user.getNom(), user.getEmail(), user.getTelephone(), user.getRole());
         }
     }
 
     public enum Problem {
-        INVALID_NAME, INVALID_EMAIL, INVALID_PASSWORD, INVALID_CREDENTIALS, EMAIL_TAKEN, ACCOUNT_UNAVAILABLE
+        INVALID_NAME, INVALID_EMAIL, INVALID_PHONE, INVALID_PASSWORD, INVALID_CREDENTIALS, EMAIL_TAKEN, ACCOUNT_UNAVAILABLE
     }
 
     public static final class Failure extends RuntimeException {
