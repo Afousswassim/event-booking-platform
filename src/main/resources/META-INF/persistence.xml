@@ -24,6 +24,9 @@
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
+            <!-- Sélection automatique du dialecte compatible TiDB (FOR UPDATE sans OF alias) tout en préservant MariaDB/MySQL -->
+            <property name="hibernate.dialect_resolvers" value="com.eventbooking.config.EventlyDialectResolver"/>
+
             <property name="hibernate.show_sql" value="false"/>
             <property name="hibernate.format_sql" value="true"/>
 
