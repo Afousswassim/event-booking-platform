@@ -37,11 +37,15 @@ public class ProviderConfiguration {
     public boolean isSmtpConfigured() {
         String host = getSmtpHost();
         String from = getSmtpFrom();
-        if (host != null && !host.isBlank() && from != null && !from.isBlank()) {
+        if (nonBlank(host)) {
+            if (!nonBlank(from)) return false;
+            if ("smtp.gmail.com".equalsIgnoreCase(host)) {
+                return getSmtpPort() == 587 && isSmtpTlsEnabled()
+                        && nonBlank(getSmtpUsername()) && nonBlank(getSmtpPassword());
+            }
             return true;
         }
-        String jndi = getSmtpJndiName();
-        return jndi != null && !jndi.isBlank();
+        return nonBlank(getSmtpJndiName());
     }
 
     public boolean isSmsConfigured() {
