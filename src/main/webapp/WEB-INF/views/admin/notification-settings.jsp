@@ -74,14 +74,17 @@
                             <h2>État des variables d’environnement serveur (aucun secret affiché)</h2>
                             <div class="admin-grid-2">
                                 <div class="admin-rule-group">
-                                    <h3>Fournisseur SMTP (Jakarta Mail)</h3>
+                                    <h3>Fournisseur E-mail actif : <c:out value="${providerSummary.activeEmailProvider}" /></h3>
                                     <dl class="admin-meta-grid">
-                                        <div><dt>État</dt><dd><span class="admin-badge ${providerSummary.smtpConfigured ? 'admin-badge--SENT' : 'admin-badge--FAILED'}">${providerSummary.smtpConfigured ? 'Configuré' : 'Non configuré'}</span></dd></div>
+                                        <div><dt>API Brevo (HTTPS)</dt><dd><span class="admin-badge ${providerSummary.brevoConfigured ? 'admin-badge--SENT' : 'admin-badge--FAILED'}">${providerSummary.brevoConfigured ? 'Configuré' : 'Non configuré'}</span></dd></div>
+                                        <div><dt>Expéditeur Brevo</dt><dd><c:out value="${providerSummary.brevoSender}" /></dd></div>
+                                        <div><dt>SMTP (Jakarta Mail)</dt><dd><span class="admin-badge ${providerSummary.smtpConfigured ? 'admin-badge--SENT' : 'admin-badge--FAILED'}">${providerSummary.smtpDisabled ? 'Désactivé' : (providerSummary.smtpConfigured ? 'Configuré' : 'Non configuré')}</span></dd></div>
                                         <div><dt>Serveur SMTP</dt><dd><c:out value="${providerSummary.smtpTarget}" /></dd></div>
-                                        <div><dt>Expéditeur</dt><dd><c:out value="${providerSummary.smtpFrom}" /></dd></div>
+                                        <div><dt>Expéditeur SMTP</dt><dd><c:out value="${providerSummary.smtpFrom}" /></dd></div>
                                         <div><dt>TLS</dt><dd>${providerSummary.smtpTlsEnabled ? 'Activé' : 'Désactivé'}</dd></div>
+                                        <div><dt>URL publique effective</dt><dd><c:out value="${providerSummary.effectiveBaseUrlOverride}" /></dd></div>
                                     </dl>
-                                    <p class="admin-field-hint">Variables attendues : <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM</code>, <code>SMTP_TLS_ENABLED</code>.</p>
+                                    <p class="admin-field-hint">Brevo HTTPS : <code>EMAIL_PROVIDER=BREVO</code>, <code>BREVO_API_KEY</code>, <code>BREVO_SENDER_EMAIL</code>, <code>BREVO_SENDER_NAME</code>. SMTP local : <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM</code>.</p>
                                 </div>
                                 <div class="admin-rule-group"><h3>Canal SMS</h3><p>${smsChannelEnabled ? "Activé par le serveur" : "Désactivé par le serveur"}</p></div>
                             </div>

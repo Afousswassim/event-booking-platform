@@ -44,24 +44,34 @@ export DB_USER="${DB_USER:-}"
 export DB_PASSWORD="${DB_PASSWORD:-}"
 
 # ------------------------------------------------------------------------------
-# 3. Public base URL override (uses Render's automatic URL if unset)
+# 3. Public base URL override (Railway / Render automatic URL if EVENTLY_BASE_URL unset)
 # ------------------------------------------------------------------------------
-if [ -z "${EVENTLY_BASE_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
-    export EVENTLY_BASE_URL="${RENDER_EXTERNAL_URL%/}"
+if [ -z "${EVENTLY_BASE_URL:-}" ]; then
+    if [ -n "${RAILWAY_STATIC_URL:-}" ]; then
+        export EVENTLY_BASE_URL="${RAILWAY_STATIC_URL%/}"
+    elif [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
+        case "${RAILWAY_PUBLIC_DOMAIN}" in
+            http://*|https://*) export EVENTLY_BASE_URL="${RAILWAY_PUBLIC_DOMAIN%/}" ;;
+            *) export EVENTLY_BASE_URL="https://${RAILWAY_PUBLIC_DOMAIN%/}" ;;
+        esac
+    elif [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+        export EVENTLY_BASE_URL="${RENDER_EXTERNAL_URL%/}"
+    fi
 fi
 
 # ------------------------------------------------------------------------------
-# 4. SMTP handling for Render Free (outbound TCP 25, 465, 587 are blocked)
+# 4. SMTP handling (outbound TCP 25, 465, 587 blocked on Render Free / Railway)
+#    EVENTLY_DISABLE_SMTP=true only disables SMTP and preserves Brevo HTTPS API.
 # ------------------------------------------------------------------------------
 if [ "${EVENTLY_DISABLE_SMTP:-false}" = "true" ]; then
-    echo "[evently] EVENTLY_DISABLE_SMTP=true: SMTP env vars cleared to avoid outbound timeouts." >&2
+    echo "[evently] EVENTLY_DISABLE_SMTP=true: SMTP env vars cleared (Brevo HTTPS API remains active if EMAIL_PROVIDER=BREVO)." >&2
     unset SMTP_HOST SMTP_USERNAME SMTP_PASSWORD SMTP_JNDI_NAME
-elif [ "${RENDER:-false}" = "true" ] && [ -n "${SMTP_HOST:-}" ]; then
+elif [ "${EMAIL_PROVIDER:-}" != "BREVO" ] && [ "${RENDER:-false}" = "true" ] && [ -n "${SMTP_HOST:-}" ]; then
     EFFECTIVE_SMTP_PORT="${SMTP_PORT:-587}"
     case "${EFFECTIVE_SMTP_PORT}" in
         25|465|587)
             echo "[evently] WARNING: Render Free blocks outbound SMTP ports 25, 465 and 587 (configured: ${SMTP_HOST}:${EFFECTIVE_SMTP_PORT})." >&2
-            echo "[evently] Use DEMO notification mode (Admin -> Notifications -> Parametres), set EVENTLY_DISABLE_SMTP=true, or upgrade Render / migrate to an HTTPS email API (port 443)." >&2
+            echo "[evently] Use EMAIL_PROVIDER=BREVO (HTTPS 443), DEMO mode, or set EVENTLY_DISABLE_SMTP=true." >&2
             ;;
     esac
 fi

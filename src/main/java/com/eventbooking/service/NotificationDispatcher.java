@@ -36,13 +36,16 @@ public class NotificationDispatcher {
     private SmtpEmailProvider smtpEmailProvider;
 
     @Inject
+    private BrevoEmailProvider brevoEmailProvider;
+
+    @Inject
     private TwilioSmsProvider twilioSmsProvider;
 
     @Resource(lookup = "java:jboss/ee/concurrency/scheduler/default")
     private ManagedScheduledExecutorService managedScheduler;
 
     private final Clock clock;
-    private final ProviderConfiguration providerConfig = new ProviderConfiguration();
+    private final ProviderConfiguration providerConfig;
     private final ReentrantLock localBatchLock = new ReentrantLock();
     private EmailProvider customEmailProvider;
     private SmsProvider customSmsProvider;
@@ -53,6 +56,7 @@ public class NotificationDispatcher {
 
     public NotificationDispatcher(Clock clock) {
         this.clock = clock != null ? clock : Clock.systemDefaultZone();
+        this.providerConfig = new ProviderConfiguration();
     }
 
     public NotificationDispatcher(NotificationRepository notificationRepository,
@@ -60,9 +64,19 @@ public class NotificationDispatcher {
                                   EmailProvider emailProvider,
                                   SmsProvider smsProvider,
                                   Clock clock) {
+        this(notificationRepository, bookingRulesService, emailProvider, smsProvider, clock, new ProviderConfiguration());
+    }
+
+    NotificationDispatcher(NotificationRepository notificationRepository,
+                           BookingRulesService bookingRulesService,
+                           EmailProvider emailProvider,
+                           SmsProvider smsProvider,
+                           Clock clock,
+                           ProviderConfiguration providerConfig) {
         this.notificationRepository = notificationRepository;
         this.bookingRulesService = bookingRulesService;
         this.clock = clock != null ? clock : Clock.systemDefaultZone();
+        this.providerConfig = providerConfig != null ? providerConfig : new ProviderConfiguration();
         this.customEmailProvider = emailProvider;
         this.customSmsProvider = smsProvider;
     }
@@ -161,9 +175,7 @@ public class NotificationDispatcher {
             DemoNotificationProvider demo = demoProvider != null ? demoProvider : new DemoNotificationProvider();
             result = n.getChannel() == NotificationChannel.EMAIL ? demo.sendEmail(n) : demo.sendSms(n);
         } else {
-            EmailProvider emailProv = customEmailProvider != null
-                    ? customEmailProvider
-                    : (smtpEmailProvider != null ? smtpEmailProvider : new SmtpEmailProvider());
+            EmailProvider emailProv = resolveRealEmailProvider();
             SmsProvider smsProv = customSmsProvider != null
                     ? customSmsProvider
                     : (twilioSmsProvider != null ? twilioSmsProvider : new TwilioSmsProvider());
@@ -238,6 +250,16 @@ public class NotificationDispatcher {
             }
         }
         return n.getMode() != null ? n.getMode() : NotificationMode.DEMO;
+    }
+
+    EmailProvider resolveRealEmailProvider() {
+        if (customEmailProvider != null) {
+            return customEmailProvider;
+        }
+        return switch (providerConfig.resolveEmailProviderKind()) {
+            case BREVO -> brevoEmailProvider != null ? brevoEmailProvider : new BrevoEmailProvider(providerConfig);
+            case SMTP -> smtpEmailProvider != null ? smtpEmailProvider : new SmtpEmailProvider(providerConfig);
+        };
     }
 
     public static long backoffMinutes(int attemptNumber) {

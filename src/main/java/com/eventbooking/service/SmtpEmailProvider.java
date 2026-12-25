@@ -1,12 +1,10 @@
 package com.eventbooking.service;
 
 import com.eventbooking.model.Notification;
-import com.eventbooking.model.ReservationStatus;
-import com.eventbooking.model.Ticket;
-import com.eventbooking.model.TicketStatus;
 import com.eventbooking.repository.TicketRepository;
+import com.eventbooking.service.EmailSupport.QrAttachment;
+import com.eventbooking.service.EmailSupport.RecipientValidation;
 import com.eventbooking.service.ProviderResult.FailureKind;
-import com.eventbooking.util.QrCodeService;
 import jakarta.activation.DataHandler;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -24,13 +22,11 @@ import jakarta.mail.util.ByteArrayDataSource;
 
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Fournisseur réel d'envoi d'e-mails via Jakarta Mail (SMTP configurable ou session JNDI WildFly).
@@ -38,10 +34,6 @@ import java.util.Set;
  */
 @ApplicationScoped
 public class SmtpEmailProvider implements EmailProvider {
-
-    private static final Set<String> DEMO_RECIPIENTS = Set.of(
-            "ensiasd@admin.com", "ensiasd@agent.com", "ensiasd@client.com"
-    );
 
     private final ProviderConfiguration configuration;
 
@@ -63,23 +55,13 @@ public class SmtpEmailProvider implements EmailProvider {
 
     @Override
     public ProviderResult sendEmail(Notification notification) {
-        if (notification == null) {
-            return ProviderResult.permanentFailure(FailureKind.MISSING_RECIPIENT, "Notification absente.");
+        RecipientValidation validation = EmailSupport.validateRecipient(notification, configuration.getSmtpTestRecipient());
+        if (!validation.isValid()) {
+            return validation.failure();
         }
-        String recipient = PhoneUtils.normalizeValidEmail(notification.getRecipient());
-        if (recipient == null) {
-            return ProviderResult.permanentFailure(FailureKind.INVALID_EMAIL,
-                    "Adresse e-mail destinataire absente ou invalide.");
-        }
-        if (DEMO_RECIPIENTS.contains(recipient)) {
-            return ProviderResult.permanentFailure(FailureKind.INVALID_EMAIL,
-                    "Envoi bloqué : adresse d’un compte fictif ENSIASD.");
-        }
-        String restrictedRecipient = configuration.getSmtpTestRecipient();
-        if (restrictedRecipient != null
-                && !recipient.equalsIgnoreCase(PhoneUtils.normalizeValidEmail(restrictedRecipient))) {
-            return ProviderResult.permanentFailure(FailureKind.INVALID_EMAIL,
-                    "Envoi bloqué : cette instance SMTP de test accepte uniquement le destinataire autorisé.");
+        if (configuration.isSmtpDisabled()) {
+            return ProviderResult.permanentFailure(FailureKind.CHANNEL_DISABLED,
+                    "Canal SMTP désactivé (EVENTLY_DISABLE_SMTP=true).");
         }
         if (!configuration.isSmtpConfigured()) {
             return ProviderResult.permanentFailure(FailureKind.PROVIDER_NOT_CONFIGURED,
@@ -88,7 +70,7 @@ public class SmtpEmailProvider implements EmailProvider {
 
         try {
             Session session = resolveMailSession();
-            MimeMessage message = buildMimeMessage(session, recipient, notification);
+            MimeMessage message = buildMimeMessage(session, validation.email(), notification);
             Transport.send(message);
             String msgId = message.getMessageID();
             return ProviderResult.accepted(msgId != null && !msgId.isBlank() ? msgId : "SMTP-ACCEPTED");
@@ -99,11 +81,13 @@ public class SmtpEmailProvider implements EmailProvider {
             boolean timeout = isTimeoutCause(mex);
             return ProviderResult.temporaryFailure(
                     timeout ? FailureKind.NETWORK_TIMEOUT : FailureKind.TEMPORARY_PROVIDER_ERROR,
-                    "Erreur d’envoi SMTP : " + sanitizeErrorMessage(mex.getMessage()),
+                    "Erreur d’envoi SMTP : " + EmailSupport.sanitizeErrorMessage(
+                            mex.getMessage(), "indisponibilité temporaire du serveur SMTP."),
                     timeout);
         } catch (Exception ex) {
             return ProviderResult.temporaryFailure(FailureKind.TEMPORARY_PROVIDER_ERROR,
-                    "Erreur technique lors de l’envoi e-mail : " + sanitizeErrorMessage(ex.getMessage()),
+                    "Erreur technique lors de l’envoi e-mail : " + EmailSupport.sanitizeErrorMessage(
+                            ex.getMessage(), "indisponibilité temporaire du serveur SMTP."),
                     false);
         }
     }
@@ -166,19 +150,17 @@ public class SmtpEmailProvider implements EmailProvider {
             alternative.addBodyPart(textPart);
             alternative.addBodyPart(htmlPart);
         }
-        List<Ticket> attachments = ticketsFor(notification);
+        List<QrAttachment> attachments = EmailSupport.buildQrAttachments(notification, tickets);
         if (!attachments.isEmpty()) {
             MimeBodyPart body = new MimeBodyPart();
             if (alternative != null) body.setContent(alternative);
             else body.setText(text, StandardCharsets.UTF_8.name());
             MimeMultipart parts = new MimeMultipart("mixed");
             parts.addBodyPart(body);
-            for (Ticket ticket : attachments) {
-                ByteArrayOutputStream image = new ByteArrayOutputStream();
-                QrCodeService.writePng(ticket.getCodeUnique(), image);
+            for (QrAttachment attachment : attachments) {
                 MimeBodyPart qr = new MimeBodyPart();
-                qr.setDataHandler(new DataHandler(new ByteArrayDataSource(image.toByteArray(), "image/png")));
-                qr.setFileName("Evently-billet-" + ticket.getId() + ".png");
+                qr.setDataHandler(new DataHandler(new ByteArrayDataSource(attachment.pngBytes(), "image/png")));
+                qr.setFileName(attachment.fileName());
                 qr.setDisposition(MimeBodyPart.ATTACHMENT);
                 parts.addBodyPart(qr);
             }
@@ -191,18 +173,6 @@ public class SmtpEmailProvider implements EmailProvider {
         return message;
     }
 
-    private List<Ticket> ticketsFor(Notification notification) {
-        var reservation = notification.getReservation();
-        if (tickets == null || reservation == null || reservation.getStatut() != ReservationStatus.CONFIRMEE
-                || notification.getType() == null) return List.of();
-        return switch (notification.getType()) {
-            case BOOKING_CONFIRMED, COUNTER_TICKETS_ISSUED, INVITATION_BOOKING_CONFIRMED ->
-                    tickets.findByReservation(reservation.getId()).stream()
-                            .filter(ticket -> ticket.getStatut() == TicketStatus.VALIDE).toList();
-            default -> List.of();
-        };
-    }
-
     private static boolean isTimeoutCause(Throwable t) {
         for (Throwable cur = t; cur != null; cur = cur.getCause()) {
             if (cur instanceof SocketTimeoutException) {
@@ -210,10 +180,5 @@ public class SmtpEmailProvider implements EmailProvider {
             }
         }
         return false;
-    }
-
-    private static String sanitizeErrorMessage(String raw) {
-        if (raw == null || raw.isBlank()) return "indisponibilité temporaire du serveur SMTP.";
-        return raw.replaceAll("(?i)(password|token|secret)=\\S+", "$1=***");
     }
 }
