@@ -1,0 +1,182 @@
+.reservation-toolbar select {
+    min-height: 2.55rem;
+    max-width: 100%;
+    border: 1px solid var(--client-border);
+    border-radius: 9px;
+    padding: .4rem .55rem;
+    background: var(--color-white);
+    color: var(--color-midnight);
+    font: 650 .875rem var(--font-family);
+}
+.reservation-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.8rem, 2.4vw, 1.2rem); }
+.reservation-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--client-border);
+    border-radius: 16px;
+    background: var(--color-white);
+    box-shadow: 0 7px 24px rgba(25, 20, 65, .06);
+    transition: box-shadow 180ms ease;
+}
+.reservation-card:hover { box-shadow: 0 11px 28px rgba(25, 20, 65, .11); }
+.reservation-card.is-featured { display: grid; grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); grid-column: 1 / -1; }
+.reservation-cover { min-height: 10rem; }
+.reservation-card.is-featured .reservation-cover { min-height: clamp(16rem, 31vw, 23rem); }
+.reservation-cover .ticket-pass-heading { align-items: end; }
+.reservation-cover-date { color: #f4ecff; font-size: .85rem; font-weight: 750; text-align: end; }
+.reservation-card-body { display: flex; flex: 1; flex-direction: column; gap: .4rem; min-width: 0; padding: clamp(.9rem, 3vw, 1.65rem); overflow-wrap: anywhere; }
+.reservation-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .45rem .55rem; }
+.reservation-meta .ticket-status { margin-inline-start: auto; }
+.reservation-reference { color: var(--client-muted); font-size: .84rem; font-weight: 800; }
+.reservation-card h3 { margin: .2rem 0 .15rem; font-size: clamp(1.12rem, 2.4vw, 1.55rem); line-height: 1.15; letter-spacing: -.04em; }
+.reservation-card.is-featured h3 { font-size: clamp(1.4rem, 3.15vw, 2.4rem); }
+.reservation-card-body > p { color: var(--client-muted); font-size: .92rem; }
+.reservation-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .55rem;
+    margin: auto 0 0;
+    padding-top: .75rem;
+    border-top: 1px dashed var(--client-border);
+}
+.reservation-card-body > p:last-of-type { margin-bottom: .75rem; }
+.reservation-total dt { color: var(--client-muted); font-size: .875rem; }
+.reservation-total small { display: block; font-size: .75rem; }
+.reservation-total dd { margin: 0; text-align: end; color: var(--color-midnight); font-size: clamp(1.15rem, 2.4vw, 1.55rem); font-weight: 800; }
+.reservation-card-body .action-row { margin-top: .65rem; }
+.reservation-short-label { display: inline; }
+.reservation-long-label, .reservation-tickets, .is-featured .reservation-short-label { display: none; }
+.is-featured .reservation-long-label { display: inline; }
+.is-featured .reservation-tickets { display: inline-flex; }
+.reservation-more { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: .65rem; margin-top: .45rem; }
+.reservation-more h3 { margin: 0; font-size: clamp(1.1rem, 2.7vw, 1.5rem); letter-spacing: -.035em; }
+.reservation-more span { color: var(--client-muted); text-align: end; font-size: .875rem; }
+.reservation-detail { max-width: 65rem; margin-inline: auto; }
+.reservation-cancellation { margin-top: 1rem; }
+.reservation-cancellation summary { color: #872f23; font-weight: 800; cursor: pointer; }
+.reservation-cancellation p { margin-block: .7rem; }
+.reservation-cancellation button { margin-top: .75rem; }
+.reservation-error { margin-bottom: .8rem !important; padding: .65rem .85rem; border-radius: 8px; color: #802c20; background: #ffeee8; }
+
+/* Espace notifications client (/client/notifications) */
+.client-notif-list {
+    display: grid;
+    gap: 1.05rem;
+}
+
+.client-notif-card {
+    display: flex;
+    flex-direction: column;
+    gap: .65rem;
+    padding: clamp(1rem, 2.8vw, 1.45rem);
+    border: 1px solid var(--client-border);
+    border-radius: 16px;
+    background: var(--color-white);
+    box-shadow: 0 7px 24px rgba(25, 20, 65, .06);
+    min-width: 0;
+}
+
+.client-notif-card--unread {
+    border-color: var(--color-violet);
+    box-shadow: 0 10px 28px rgba(81, 69, 232, .10);
+}
+
+.client-notif-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem .55rem;
+}
+
+.client-notif-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .28rem .72rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 750;
+    line-height: 1.25;
+    max-width: 100%;
+}
+
+.client-notif-badge--channel {
+    background: #efeefe;
+    color: var(--color-violet);
+}
+
+.client-notif-badge--type {
+    background: #f5f3fa;
+    color: var(--color-midnight);
+}
+
+.client-notif-badge--simulated {
+    background: #fff4d6;
+    color: #8c6212;
+}
+
+.client-notif-badge--sent {
+    background: #e8f8ef;
+    color: #196b42;
+}
+
+.client-notif-badge--new {
+    background: var(--color-violet);
+    color: var(--color-white);
+}
+
+.client-notif-ref {
+    display: inline-flex;
+    align-items: center;
+    padding: .24rem .62rem;
+    border-radius: 8px;
+    background: var(--surface-light, #FAF8F5);
+    border: 1px solid var(--client-border);
+    color: var(--client-muted);
+    font-size: .78rem;
+    font-weight: 800;
+}
+
+.client-notif-subject {
+    margin: .1rem 0 0;
+    font-size: clamp(1rem, 2.2vw, 1.14rem);
+    line-height: 1.3;
+    letter-spacing: -.025em;
+    color: var(--color-midnight);
+    overflow-wrap: anywhere;
+}
+
+.client-notif-meta {
+    margin: 0;
+    font-size: .86rem;
+    color: var(--client-muted);
+}
+
+.client-notif-body {
+    margin: 0;
+    padding: .85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid #eceaf3;
+    background: #FAF8F5;
+    color: var(--color-midnight);
+    font: inherit;
+    font-size: .91rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+    .reservation-list, .reservation-card.is-featured { grid-template-columns: minmax(0, 1fr); }
+    .reservation-card.is-featured .reservation-cover { min-height: 12rem; }
+    .reservation-toolbar select { width: 100%; }
+    .client-notif-badges { gap: .4rem .45rem; }
+    .client-notif-card .action-row { flex-direction: column; align-items: stretch; }
+    .client-notif-card .action-row .button,
+    .client-notif-card .action-row form,
+    .client-notif-card .action-row form .button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .reservation-card { transition: none; } }

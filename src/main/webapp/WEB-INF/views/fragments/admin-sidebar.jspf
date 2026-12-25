@@ -1,0 +1,36 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="adminGroups" value="${{'Vue d’ensemble':'dashboard', 'Gestion':'events,categories,reservations,cancellations,invitations,priorities', 'Configuration':'notifications,rules'}}" />
+<c:if test="${agentWorkspace}">
+    <c:set var="adminGroups" value="${{'Vue d’ensemble':'dashboard', 'Billetterie':'counter,distributions,tickets'}}" />
+</c:if>
+<aside class="admin-rail" id="admin-navigation" aria-label="Navigation · ${workspaceRole}">
+    <div class="admin-rail-header">
+        <a class="admin-brand" href="${ctx}${workspaceRoot}" aria-label="Evently, tableau de bord" title="Evently">
+            <span class="admin-brand-mark" aria-hidden="true"><svg class="admin-icon"><use href="#admin-icon-reservations" /></svg></span>
+            <span class="admin-brand-name"><strong>Evently</strong><small>${workspaceRole}</small></span>
+        </a>
+        <button class="admin-icon-button admin-rail-close" type="button" aria-label="Fermer la navigation" data-admin-close hidden>
+            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-close" /></svg>
+        </button>
+    </div>
+    <nav class="admin-rail-nav" aria-label="Sections">
+        <c:forEach var="group" items="${agentWorkspace ? ['Vue d’ensemble', 'Billetterie'] : ['Vue d’ensemble', 'Gestion', 'Configuration']}">
+            <div class="admin-rail-group">
+                <p class="admin-rail-label">${group}</p>
+                <c:forTokens var="item" items="${adminGroups[group]}" delims=",">
+                    <a href="${ctx}${workspaceRoot}${item eq 'dashboard' ? '' : '/'}${item eq 'dashboard' ? '' : item}"
+                       title="${adminLabels[item]}" ${workspaceTab eq item ? 'aria-current="page"' : ''}>
+                        <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-${item}" /></svg>
+                        <span class="admin-rail-text">${adminLabels[item]}</span>
+                    </a>
+                </c:forTokens>
+            </div>
+        </c:forEach>
+    </nav>
+    <div class="admin-rail-footer">
+        <a href="${ctx}/events#catalogue" title="Catalogue public">
+            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-arrow" /></svg>
+            <span class="admin-rail-text">Catalogue public</span>
+        </a>
+    </div>
+</aside>

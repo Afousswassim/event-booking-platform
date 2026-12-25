@@ -1,0 +1,15 @@
+<%@ page pageEncoding="UTF-8" %>
+<article class="admin-panel">
+    <div class="admin-panel-header"><div>
+        <h2><c:out value="${chartTitle}" /></h2>
+    </div></div>
+    <ul class="admin-chart-bars">
+        <c:forEach var="point" items="${chartValues}">
+            <li>
+                <span><c:out value="${point.label}" /></span>
+                <meter min="0" max="${chartMax}" value="${point.count}" aria-hidden="true"></meter>
+                <strong>${point.count}</strong>
+            </li>
+        </c:forEach>
+    </ul>
+</article>

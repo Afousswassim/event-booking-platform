@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor Cl as Client
+    actor Adm as Administrateur
+    participant CC as ClientCancellationServlet
+    participant CS as CancellationService
+    participant AC as AdminCancellationServlet
+    participant NS as NotificationService
+
+    Cl->>CC: POST demande d'annulation (motif)
+    CC->>CS: submitClientCancellation(clientId, reservationId, reason)
+    CS->>CS: Contrôle délai, invitation, unicité demande active, calcul remboursement théorique
+    alt Mode AUTOMATIC
+        CS->>CS: Annulation immédiate + libération places/quotas + tickets ANNULE
+        CS->>NS: RESERVATION_CANCELLED
+        CS-->>Cl: Annulation confirmée (APPROVED)
+    else Mode ADMIN_APPROVAL
+        CS->>CS: Enregistrement CancellationRequest (PENDING), places/tickets inchangés
+        CS->>NS: CANCELLATION_REQUESTED
+        Adm->>AC: Consulter /admin/cancellations/{id}
+        alt Acceptation
+            AC->>CS: approveRequest(adminId, reqId)
+            CS->>CS: Annulation réservation + libération places + tickets ANNULE
+            CS->>NS: CANCELLATION_APPROVED
+        else Refus (motif obligatoire)
+            AC->>CS: rejectRequest(adminId, reqId, comment)
+            CS-->>Cl: Statut REJECTED (réservation maintenue)
+            CS->>NS: CANCELLATION_REJECTED
+        end
+        opt Remboursement théorique applicable
+            Adm->>AC: Marquer PROCESSED_MANUALLY (+ référence)
+            AC->>CS: markManualRefund(...)
+            CS->>NS: REFUND_STATUS_UPDATED
+        end
+    end

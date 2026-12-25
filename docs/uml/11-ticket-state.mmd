@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> VALIDE : Génération lors de la confirmation
+    VALIDE --> UTILISE : Validation QR par Agent (/agent/tickets)
+    VALIDE --> ANNULE : Annulation réservation ou événement
+    UTILISE --> [*] : Fin de cycle (refus de réutilisation)
+    ANNULE --> [*] : Billet invalidé (refusé à l'entrée)

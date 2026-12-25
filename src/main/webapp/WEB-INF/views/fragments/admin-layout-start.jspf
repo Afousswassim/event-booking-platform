@@ -1,0 +1,64 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="adminLabels" value="${{'dashboard':'Tableau de bord', 'events':'Événements', 'categories':'Catégories', 'reservations':'Réservations', 'cancellations':'Annulations', 'invitations':'Invitations', 'priorities':'Priorités VIP', 'notifications':'Notifications', 'rules':'Règles de gestion'}}" />
+<c:set var="agentWorkspace" value="${not empty agentTab}" />
+<c:set var="workspaceRole" value="${agentWorkspace ? 'Agent' : 'Administration'}" />
+<c:set var="workspaceRoot" value="${agentWorkspace ? '/agent' : '/admin'}" />
+<c:set var="workspaceTab" value="${agentWorkspace ? agentTab : adminTab}" />
+<c:set var="workspaceSubpage" value="${agentWorkspace ? agentSubpage : adminSubpage}" />
+<c:if test="${agentWorkspace}">
+    <c:set var="adminLabels" value="${{'dashboard':'Tableau de bord', 'counter':'Guichet', 'distributions':'Distributions', 'tickets':'Contrôle des billets'}}" />
+</c:if>
+<body class="admin-workspace${agentWorkspace ? ' agent-workspace' : ''}${workspaceTickets ? ' agent-print-scope' : ''}">
+    <%@ include file="/WEB-INF/views/fragments/admin-icons.jspf" %>
+    <a class="admin-skip-link" href="#main-content">Aller au contenu</a>
+    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
+    <div class="admin-scrim" data-admin-scrim hidden></div>
+    <div class="admin-frame" id="admin-frame">
+        <header class="admin-topbar">
+            <button class="admin-icon-button admin-menu-toggle" type="button" aria-controls="admin-navigation"
+                    aria-expanded="true" aria-label="Réduire la navigation" title="Réduire la navigation" data-admin-toggle hidden>
+                <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-menu" /></svg>
+            </button>
+            <nav class="admin-topbar-breadcrumb" aria-label="Fil d’Ariane">
+                <ol>
+                    <c:choose>
+                        <c:when test="${workspaceTab eq 'dashboard'}">
+                            <li><span aria-current="page">Tableau de bord</span></li>
+                        </c:when>
+                        <c:otherwise>
+                            <li class="admin-crumb-root"><a href="${ctx}${workspaceRoot}">Tableau de bord</a></li>
+                            <c:choose>
+                                <c:when test="${not empty workspaceSubpage}">
+                                    <li class="admin-crumb-section"><a href="${ctx}${workspaceRoot}/${workspaceTab}"><c:out value="${adminLabels[workspaceTab]}" /></a></li>
+                                    <li><span aria-current="page"><c:out value="${workspaceSubpage}" /></span></li>
+                                </c:when>
+                                <c:otherwise>
+                                    <li><span aria-current="page"><c:out value="${adminLabels[workspaceTab]}" /></span></li>
+                                </c:otherwise>
+                            </c:choose>
+                        </c:otherwise>
+                    </c:choose>
+                </ol>
+            </nav>
+            <form class="admin-top-search" method="get" role="search"
+                  action="${ctx}${agentWorkspace ? '/agent/distributions' : '/admin/events'}">
+                <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-search" /></svg>
+                <input type="search" name="q" maxlength="120" aria-label="${agentWorkspace ? 'Rechercher une distribution' : 'Rechercher un événement'}"
+                       placeholder="${agentWorkspace ? 'Rechercher une distribution' : 'Rechercher un événement'}">
+            </form>
+            <details class="admin-profile" data-admin-profile>
+                <summary aria-label="Menu du profil">
+                    <span class="admin-profile-avatar"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-user" /></svg></span>
+                    <span class="admin-profile-name"><c:out value="${sessionScope.userName}" default="${workspaceRole}" /></span>
+                    <svg class="admin-icon admin-profile-chevron" aria-hidden="true"><use href="#admin-icon-chevron" /></svg>
+                </summary>
+                <div class="admin-profile-menu">
+                    <p><strong><c:out value="${sessionScope.userName}" default="${workspaceRole}" /></strong><span>${workspaceRole}</span></p>
+                    <form method="post" action="${ctx}/logout">
+                        <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
+                        <button type="submit"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-logout" /></svg>Déconnexion</button>
+                    </form>
+                </div>
+            </details>
+        </header>
+        <main class="admin-page" id="main-content" tabindex="-1">

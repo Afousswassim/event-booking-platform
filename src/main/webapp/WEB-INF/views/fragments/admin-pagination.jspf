@@ -1,0 +1,20 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${pageCount gt 1}">
+    <c:url var="previousPageUrl" value="${pagePath}">
+        <c:forEach var="filter" items="${pageFilters}"><c:param name="${filter.key}" value="${filter.value}" /></c:forEach>
+        <c:param name="page" value="${pageNumber - 1}" />
+    </c:url>
+    <c:url var="nextPageUrl" value="${pagePath}">
+        <c:forEach var="filter" items="${pageFilters}"><c:param name="${filter.key}" value="${filter.value}" /></c:forEach>
+        <c:param name="page" value="${pageNumber + 1}" />
+    </c:url>
+    <nav class="admin-pagination" aria-label="Pagination">
+        <c:if test="${pageNumber gt 1}">
+            <a href="<c:out value='${previousPageUrl}' />" rel="prev">Précédent</a>
+        </c:if>
+        <span aria-current="page">Page ${pageNumber} sur ${pageCount}</span>
+        <c:if test="${pageNumber lt pageCount}">
+            <a href="<c:out value='${nextPageUrl}' />" rel="next">Suivant</a>
+        </c:if>
+    </nav>
+</c:if>
