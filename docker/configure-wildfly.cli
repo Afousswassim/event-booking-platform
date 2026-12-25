@@ -1,0 +1,47 @@
+# Offline WildFly 41 configuration executed during Docker image build.
+# Uses ${env.VAR:default} expressions so runtime env vars apply with zero extra boot.
+
+embed-server --server-config=standalone.xml --std-out=echo
+
+# 1. Register MySQL/MariaDB JDBC driver
+/subsystem=datasources/jdbc-driver=mysql:add(driver-name=mysql,driver-module-name=com.mysql,driver-class-name=com.mysql.cj.jdbc.Driver)
+
+# 2. Configure external persistent EventBookingDS (values injected at runtime via env vars)
+/subsystem=datasources/data-source=EventBookingDS:add(\
+    jndi-name=java:jboss/datasources/EventBookingDS,\
+    driver-name=mysql,\
+    connection-url="${env.DB_JDBC_URL:jdbc:mysql://127.0.0.1:3306/event_booking?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Casablanca&characterEncoding=UTF-8}",\
+    user-name="${env.DB_USER:root}",\
+    password="${env.DB_PASSWORD:}",\
+    jta=true,\
+    use-java-context=true,\
+    enabled=true,\
+    min-pool-size=1,\
+    initial-pool-size=1,\
+    max-pool-size=5,\
+    idle-timeout-minutes=5,\
+    blocking-timeout-wait-millis=15000,\
+    background-validation=true,\
+    background-validation-millis=60000,\
+    validate-on-match=false,\
+    prepared-statements-cache-size=16,\
+    valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.mysql.MySQLValidConnectionChecker,\
+    exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.mysql.MySQLExceptionSorter\
+)
+
+# 3. Bind HTTP port dynamically to Render's $PORT (default 8080)
+/socket-binding-group=standard-sockets/socket-binding=http:write-attribute(name=port,value="${env.PORT:8080}")
+
+# 4. Trust Render TLS-terminating reverse proxy headers (X-Forwarded-Proto / For)
+/subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=proxy-address-forwarding,value=true)
+
+# 5. Tune thread pools & run deployment scan once at boot only (0.1 CPU / 512 MB RAM)
+/subsystem=io/worker=default:write-attribute(name=io-threads,value=2)
+/subsystem=io/worker=default:write-attribute(name=task-max-threads,value=16)
+/subsystem=ejb3/thread-pool=default:write-attribute(name=max-threads,value=4)
+/subsystem=deployment-scanner/scanner=default:write-attribute(name=scan-interval,value=0)
+
+# 6. Keep console logging compact on Render Free
+/subsystem=logging/root-logger=ROOT:write-attribute(name=level,value="${env.LOG_LEVEL:INFO}")
+
+stop-embedded-server
