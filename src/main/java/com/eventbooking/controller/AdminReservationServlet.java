@@ -150,7 +150,8 @@ public class AdminReservationServlet extends HttpServlet {
                 })
                 .toList();
 
-        List<ReservationRow> rows = filtered.stream()
+        List<ReservationRow> rows = AdminWebHelper.page(request, filtered, "/admin/reservations",
+                        "q", "eventId", "clientId", "statut", "source", "priority", "cancelState", "dateFrom", "dateTo").stream()
                 .map(r -> toReservationRow(r, latestByRes.get(r.getId())))
                 .toList();
 

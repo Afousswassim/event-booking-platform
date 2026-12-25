@@ -19,7 +19,11 @@ public class ProviderConfiguration {
         return raw == null || !"false".equalsIgnoreCase(raw.strip());
     }
     public String getSmtpJndiName() { return read("SMTP_JNDI_NAME", "evently.smtp.jndi"); }
+    public String getSmtpTestRecipient() { return read("SMTP_TEST_RECIPIENT", "evently.smtp.testRecipient"); }
 
+    public boolean isSmsChannelEnabled() {
+        return "true".equalsIgnoreCase(read("EVENTLY_SMS_ENABLED", "evently.sms.enabled"));
+    }
     public String getSmsAccountSid() { return read("SMS_ACCOUNT_SID", "evently.sms.accountSid"); }
     public String getSmsAuthToken() { return read("SMS_AUTH_TOKEN", "evently.sms.authToken"); }
     public String getSmsFrom() { return read("SMS_FROM", "evently.sms.from"); }

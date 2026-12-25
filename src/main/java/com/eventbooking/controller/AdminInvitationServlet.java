@@ -102,7 +102,8 @@ public class AdminInvitationServlet extends HttpServlet {
 
         LocalDateTime now = LocalDateTime.now();
         List<EventInvitation> matching = invitationService.searchInvitations(query, eventId, status, dateFrom, dateTo);
-        List<InvitationRow> rows = matching.stream()
+        List<InvitationRow> rows = AdminWebHelper.page(request, matching, "/admin/invitations",
+                        "q", "eventId", "statut", "dateFrom", "dateTo").stream()
                 .map(inv -> toRow(request, inv, now))
                 .toList();
 
@@ -161,7 +162,8 @@ public class AdminInvitationServlet extends HttpServlet {
                     invitation.getComputedStatus(now) == InvitationStatus.ACTIVE
                             && invRules.notificationsEnabled()
                             && invRules.invitationNotifEnabled()
-                            && (invRules.emailNotificationsEnabled() || invRules.smsNotificationsEnabled()));
+                            && (invRules.emailNotificationsEnabled()
+                            || (notificationService.getProviderConfiguration().isSmsChannelEnabled() && invRules.smsNotificationsEnabled())));
         }
         request.getRequestDispatcher(DETAIL_VIEW).forward(request, response);
     }

@@ -124,6 +124,7 @@
                                 <div class="explore-card-body">
                                     <p class="explore-card-meta"><span class="explore-card-city" hidden></span><c:out value="${event.time}" /></p>
                                     <h3><c:out value="${event.title}" /></h3>
+                                    <c:if test="${event.fictional}"><small>Programmation fictive</small></c:if>
                                     <p class="explore-card-venue"><span aria-hidden="true">⌖</span> <span><c:out value="${event.venue}" /></span></p>
                                     <p class="explore-card-availability">
                                         <c:choose>

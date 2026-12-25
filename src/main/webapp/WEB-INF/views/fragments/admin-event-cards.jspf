@@ -1,0 +1,63 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="admin-panel admin-upcoming" aria-labelledby="upcoming-title" data-event-carousel>
+    <div class="admin-panel-header">
+        <h2 id="upcoming-title">Événements à venir</h2>
+        <div class="admin-carousel-actions">
+            <a class="client-link" href="${ctx}${agentWorkspace ? '/agent/counter' : '/admin/events'}">
+                ${agentWorkspace ? 'Ouvrir le guichet' : 'Tous les événements'}
+            </a>
+            <div class="admin-carousel-controls" role="group" aria-label="Parcourir les événements" hidden>
+                <button class="admin-icon-button" type="button" aria-label="Événement précédent"
+                        aria-controls="admin-event-track" data-event-previous disabled>
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-left" /></svg>
+                </button>
+                <button class="admin-icon-button" type="button" aria-label="Événement suivant"
+                        aria-controls="admin-event-track" data-event-next>
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-right" /></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    <c:choose>
+        <c:when test="${empty eventCards}"><p class="admin-empty">Aucun événement à venir.</p></c:when>
+        <c:otherwise>
+            <div class="admin-event-cards" id="admin-event-track" tabindex="0" role="region" aria-label="Liste des événements à venir">
+                <c:forEach var="card" items="${eventCards}">
+                    <article class="admin-event-card">
+                        <div class="admin-event-media">
+                            <img src="${ctx}/images/${card.image}" alt="" width="400" height="220" loading="lazy">
+                            <c:choose>
+                                <c:when test="${agentWorkspace}">
+                                    <span class="admin-badge admin-badge--${card.counterAllowed ? 'ACTIVE' : 'ANNULE'}">${card.counterAllowed ? 'Guichet ouvert' : 'Guichet fermé'}</span>
+                                </c:when>
+                                <c:otherwise><span class="admin-badge admin-badge--${card.statusCode}"><c:out value="${card.statusLabel}" /></span></c:otherwise>
+                            </c:choose>
+                        </div>
+                        <div class="admin-event-body">
+                            <h3>
+                                <c:choose>
+                                    <c:when test="${agentWorkspace}">
+                                        <a class="admin-cell-title" href="${ctx}/agent/counter?eventId=${card.id}"><c:out value="${card.title}" /></a>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <a class="admin-cell-title" href="${ctx}/admin/events/${card.id}"><c:out value="${card.title}" /></a>
+                                    </c:otherwise>
+                                </c:choose>
+                            </h3>
+                            <p><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-events" /></svg><c:out value="${card.date}" /> · <c:out value="${card.time}" /></p>
+                            <p><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-pin" /></svg><c:out value="${card.venue}" /></p>
+                            <c:if test="${agentWorkspace}">
+                                <div class="admin-event-availability">
+                                    <progress max="${card.capacity}" value="${card.capacity - card.availablePlaces}"
+                                              aria-label="Places réservées"></progress>
+                                    <small>${card.availablePlaces} places disponibles · <c:out value="${card.price}" /></small>
+                                    <c:if test="${not card.counterAllowed}"><small><c:out value="${card.unavailableReason}" /></small></c:if>
+                                </div>
+                            </c:if>
+                        </div>
+                    </article>
+                </c:forEach>
+            </div>
+        </c:otherwise>
+    </c:choose>
+</section>

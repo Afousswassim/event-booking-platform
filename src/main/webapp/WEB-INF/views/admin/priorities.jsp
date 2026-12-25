@@ -6,38 +6,37 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=5">
-    <script defer src="${ctx}/js/admin.js?v=5"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Administration · Accès prioritaire</p>
-                    <h1>Priorités clients.</h1>
+                    <h1>Priorités VIP</h1>
                     <p>Attribuez des niveaux Prioritaire ou VIP à vos clients (globaux ou par événement) et gérez leur validité.</p>
                 </div>
                 <div class="action-row">
-                    <a class="button button-primary" href="${ctx}/admin/priorities/new">+ Attribuer une priorité</a>
+                    <a class="button button-primary" href="${ctx}/admin/priorities/new"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-plus" /></svg>Attribuer une priorité</a>
                     <a class="button button-outline" href="${ctx}/admin/rules">Quotas &amp; règles</a>
                 </div>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <nav class="admin-section-nav" aria-label="Niveaux de priorité">
+                            <a href="${ctx}/admin/priorities" ${empty selectedLevel ? 'aria-current="page"' : ''}>Tous les niveaux</a>
+                            <c:forEach var="level" items="${levels}">
+                                <c:url var="levelUrl" value="/admin/priorities">
+                                    <c:param name="level" value="${level.name()}" />
+                                    <c:if test="${not empty selectedEventFilter}"><c:param name="eventId" value="${selectedEventFilter}" /></c:if>
+                                </c:url>
+                                <a href="<c:out value='${levelUrl}' />" ${selectedLevel eq level.name() ? 'aria-current="page"' : ''}><c:out value="${level.label}" /></a>
+                            </c:forEach>
+                        </nav>
 
                         <section aria-label="Indicateurs priorités">
-                            <div class="admin-kpis" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                            <div class="admin-kpis admin-kpis--three">
                                 <article class="admin-kpi">
                                     <div class="admin-kpi-top">
                                         <span class="admin-kpi-label">Clients VIP actifs</span>
@@ -113,10 +112,10 @@
                         <section class="admin-panel" aria-labelledby="prio-list-title">
                             <div class="admin-panel-header">
                                 <div>
-                                    <h2 id="prio-list-title">Attributions enregistrées (${fn:length(assignments)})</h2>
+                                    <h2 id="prio-list-title">Attributions enregistrées (${pageTotal})</h2>
                                     <p class="admin-panel-subtitle">Les attributions spécifiques à un événement prévalent sur la priorité globale.</p>
                                 </div>
-                                <a class="button button-primary admin-btn-sm" href="${ctx}/admin/priorities/new">+ Attribuer</a>
+                                <a class="button button-primary admin-btn-sm" href="${ctx}/admin/priorities/new"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-plus" /></svg>Attribuer</a>
                             </div>
 
                             <c:choose>
@@ -174,16 +173,21 @@
                                                             <span class="admin-cell-sub">Par <c:out value="${a.adminName}" /></span>
                                                         </td>
                                                         <td>
-                                                            <div class="admin-row-actions">
-                                                                <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/priorities/${a.id}">Modifier</a>
-                                                                <form method="post" action="${ctx}/admin/priorities"
-                                                                      data-confirm="Retirer cette priorité ? Les réservations déjà confirmées restent conservées.">
-                                                                    <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
-                                                                    <input type="hidden" name="action" value="delete">
-                                                                    <input type="hidden" name="id" value="${a.id}">
-                                                                    <button class="button admin-btn-danger admin-btn-sm" type="submit">Retirer</button>
-                                                                </form>
-                                                            </div>
+                                                            <details class="admin-action-menu">
+                                                                <summary class="button client-secondary admin-btn-sm" aria-label="Actions">
+                                                                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-more" /></svg>
+                                                                </summary>
+                                                                <div class="admin-row-actions">
+                                                                    <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/priorities/${a.id}">Modifier</a>
+                                                                    <form method="post" action="${ctx}/admin/priorities"
+                                                                          data-confirm="Retirer cette priorité ? Les réservations déjà confirmées restent conservées.">
+                                                                        <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
+                                                                        <input type="hidden" name="action" value="delete">
+                                                                        <input type="hidden" name="id" value="${a.id}">
+                                                                        <button class="button admin-btn-danger admin-btn-sm" type="submit">Retirer</button>
+                                                                    </form>
+                                                                </div>
+                                                            </details>
                                                         </td>
                                                     </tr>
                                                 </c:forEach>
@@ -192,12 +196,8 @@
                                     </div>
                                 </c:otherwise>
                             </c:choose>
+                            <%@ include file="/WEB-INF/views/fragments/admin-pagination.jspf" %>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

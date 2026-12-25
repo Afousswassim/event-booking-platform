@@ -15,6 +15,7 @@ import com.eventbooking.model.ReservationSource;
 import com.eventbooking.model.ReservationStatus;
 import com.eventbooking.model.TicketStatus;
 import com.eventbooking.security.AuthSession;
+import com.eventbooking.service.ProviderConfiguration;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -24,12 +25,16 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Utilitaires partagés pour les contrôleurs de l'espace administrateur.
  */
 final class AdminWebHelper {
+    private static final ProviderConfiguration PROVIDERS = new ProviderConfiguration();
     private static final String FLASH_SUCCESS = AdminWebHelper.class.getName() + ".flashSuccess";
     private static final String FLASH_ERROR = AdminWebHelper.class.getName() + ".flashError";
 
@@ -43,6 +48,25 @@ final class AdminWebHelper {
 
     static Long positiveId(String input) {
         return ReservationServlet.positiveId(input);
+    }
+
+    static <T> List<T> page(HttpServletRequest request, List<T> matches, String path, String... filters) {
+        final int pageSize = 12;
+        int pages = Math.max(1, (int) Math.ceilDiv((long) matches.size(), pageSize));
+        Long requested = positiveId(request.getParameter("page"));
+        int number = requested == null ? 1 : (int) Math.min(pages, requested);
+        int from = (number - 1) * pageSize;
+        Map<String, String> parameters = new LinkedHashMap<>();
+        for (String key : filters) {
+            String value = trimToNull(request.getParameter(key));
+            if (value != null) parameters.put(key, value);
+        }
+        request.setAttribute("pageNumber", number);
+        request.setAttribute("pageCount", pages);
+        request.setAttribute("pageTotal", matches.size());
+        request.setAttribute("pagePath", path);
+        request.setAttribute("pageFilters", parameters);
+        return matches.subList(from, from + Math.min(pageSize, matches.size() - from));
     }
 
     static Long pathId(String pathInfo) {
@@ -68,6 +92,7 @@ final class AdminWebHelper {
             }
         }
         request.setAttribute("adminTab", activeTab);
+        request.setAttribute("smsChannelEnabled", PROVIDERS.isSmsChannelEnabled());
     }
 
     static void flashSuccess(HttpServletRequest request, String message) {

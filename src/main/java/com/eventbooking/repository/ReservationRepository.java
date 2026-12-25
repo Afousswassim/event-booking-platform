@@ -13,7 +13,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -166,6 +168,33 @@ public class ReservationRepository {
                 .getResultList();
         Map<Long, Long> counts = new HashMap<>();
         for (Object[] row : rows) counts.put((Long) row[0], (Long) row[1]);
+        return counts;
+    }
+
+    public Map<Long, BigDecimal> confirmedAmountsByEvent() {
+        List<Object[]> rows = em.createQuery("""
+                SELECT r.event.id, SUM(COALESCE(r.totalAmount, COALESCE(r.unitPrice, r.event.prix) * r.quantite))
+                FROM Reservation r WHERE r.statut = :status GROUP BY r.event.id
+                """, Object[].class)
+                .setParameter("status", ReservationStatus.CONFIRMEE)
+                .getResultList();
+        Map<Long, BigDecimal> amounts = new HashMap<>();
+        for (Object[] row : rows) amounts.put((Long) row[0], (BigDecimal) row[1]);
+        return amounts;
+    }
+
+    public Map<YearMonth, Long> countCreatedByMonth(YearMonth first, YearMonth afterLast) {
+        List<Object[]> rows = em.createQuery("""
+                SELECT YEAR(r.dateReservation), MONTH(r.dateReservation), COUNT(r)
+                FROM Reservation r
+                WHERE r.dateReservation >= :start AND r.dateReservation < :end
+                GROUP BY YEAR(r.dateReservation), MONTH(r.dateReservation)
+                """, Object[].class)
+                .setParameter("start", first.atDay(1).atStartOfDay())
+                .setParameter("end", afterLast.atDay(1).atStartOfDay())
+                .getResultList();
+        Map<YearMonth, Long> counts = new HashMap<>();
+        for (Object[] row : rows) counts.put(YearMonth.of((Integer) row[0], (Integer) row[1]), (Long) row[2]);
         return counts;
     }
 

@@ -485,7 +485,7 @@ public class NotificationTemplateService {
         sb.append("<tr>")
                 .append("<td style=\"padding:8px 0;color:#646a87;font-size:13px;width:42%;vertical-align:top;border-bottom:1px solid #eceaf3;\">")
                 .append(escapeHtml(label)).append("</td>")
-                .append("<td style=\"padding:8px 0;color:#0B1029;font-size:14px;font-weight:600;border-bottom:1px solid #eceaf3;\">")
+                .append("<td style=\"padding:8px 0;color:#17192C;font-size:14px;font-weight:600;border-bottom:1px solid #eceaf3;\">")
                 .append(escapeHtml(value)).append("</td>")
                 .append("</tr>");
     }
@@ -501,30 +501,30 @@ public class NotificationTemplateService {
         StringBuilder html = new StringBuilder();
         html.append("<!doctype html><html lang=\"fr\"><head><meta charset=\"UTF-8\">")
                 .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"></head>")
-                .append("<body style=\"margin:0;padding:24px 12px;background:#FAF8F5;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#0B1029;\">")
-                .append("<div style=\"max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #e6e2dc;box-shadow:0 12px 30px rgba(11,16,41,0.08);\">")
-                .append("<div style=\"background:#0B1029;padding:24px 28px;color:#FFFFFF;\">")
-                .append("<div style=\"font-size:20px;font-weight:800;letter-spacing:-0.02em;\">evently<span style=\"color:#F4856B;\">.</span></div>")
-                .append("<div style=\"margin-top:12px;display:inline-block;padding:4px 10px;border-radius:999px;background:#5145E8;color:#FFFFFF;font-size:11px;font-weight:700;\">")
+                .append("<body style=\"margin:0;padding:24px 12px;background:#F5F6FA;font-family:Inter,Arial,sans-serif;color:#17192C;\">")
+                .append("<div style=\"max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;box-shadow:0 12px 30px rgba(11,16,41,0.08);\">")
+                .append("<div style=\"background:#17192C;padding:24px 28px;color:#FFFFFF;\">")
+                .append("<div style=\"font-size:20px;font-weight:800;letter-spacing:-0.02em;\">evently<span style=\"color:#BBA9FF;\">.</span></div>")
+                .append("<div style=\"margin-top:12px;display:inline-block;padding:4px 10px;border-radius:999px;background:#704CE4;color:#FFFFFF;font-size:11px;font-weight:700;\">")
                 .append(escapeHtml(badge)).append("</div>")
                 .append("<h1 style=\"margin:10px 0 0;font-size:22px;line-height:1.25;color:#FFFFFF;\">")
                 .append(escapeHtml(heading)).append("</h1>")
                 .append("</div>")
                 .append("<div style=\"padding:26px 28px;\">")
-                .append("<p style=\"margin:0 0 10px;font-size:15px;font-weight:700;color:#0B1029;\">").append(greeting).append("</p>")
+                .append("<p style=\"margin:0 0 10px;font-size:15px;font-weight:700;color:#17192C;\">").append(greeting).append("</p>")
                 .append("<p style=\"margin:0 0 18px;font-size:14px;line-height:1.6;color:#3d435c;\">").append(escapeHtml(intro)).append("</p>")
                 .append("<table style=\"width:100%;border-collapse:collapse;margin-bottom:18px;\">").append(tableRows).append("</table>");
         if (note != null && !note.isBlank()) {
-            html.append("<div style=\"background:#FAF8F5;border-left:3px solid #F7CB7A;padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.5;color:#3d435c;margin-bottom:20px;\">")
+            html.append("<div style=\"background:#F5F6FA;border-left:3px solid #F7CB7A;padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.5;color:#3d435c;margin-bottom:20px;\">")
                     .append(escapeHtml(note)).append("</div>");
         }
         if (ctaLabel != null && ctaUrl != null && !ctaUrl.isBlank()) {
             html.append("<div style=\"margin:20px 0 8px;\">")
-                    .append("<a href=\"").append(escapeHtml(ctaUrl)).append("\" style=\"display:inline-block;background:#5145E8;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;\">")
+                    .append("<a href=\"").append(escapeHtml(ctaUrl)).append("\" style=\"display:inline-block;background:#704CE4;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;\">")
                     .append(escapeHtml(ctaLabel)).append("</a></div>");
         }
         html.append("</div>")
-                .append("<div style=\"padding:16px 28px;background:#FAF8F5;border-top:1px solid #eceaf3;font-size:12px;color:#646a87;\">")
+                .append("<div style=\"padding:16px 28px;background:#F5F6FA;border-top:1px solid #eceaf3;font-size:12px;color:#646a87;\">")
                 .append("Evently — Notification transactionnelle automatique. Merci de ne pas communiquer vos liens privés à des tiers.")
                 .append("</div></div></body></html>");
         return html.toString();

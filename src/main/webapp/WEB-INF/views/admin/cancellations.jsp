@@ -6,32 +6,30 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=6">
-    <script defer src="${ctx}/js/admin.js?v=6"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Administration des annulations</p>
-                    <h1>Annulations &amp; suivi des remboursements.</h1>
+                    <h1>Annulations et remboursements</h1>
                     <p>Traitez les demandes en attente, consultez l’historique automatique/administratif et suivez les montants théoriquement remboursables.</p>
                 </div>
                 <a class="button button-outline" href="${ctx}/admin/rules">Règles d’annulation</a>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <nav class="admin-section-nav" aria-label="Suivi des annulations">
+                            <a href="${ctx}/admin/cancellations" ${empty selectedStatus ? 'aria-current="page"' : ''}>Toutes les demandes</a>
+                            <c:forEach var="state" items="${['PENDING', 'APPROVED', 'REJECTED']}">
+                                <a href="${ctx}/admin/cancellations?status=${state}" ${selectedStatus eq state ? 'aria-current="page"' : ''}>
+                                    ${state eq 'PENDING' ? 'En attente' : (state eq 'APPROVED' ? 'Acceptées' : 'Refusées')}
+                                </a>
+                            </c:forEach>
+                            <a href="${ctx}/admin/reservations?statut=ANNULEE">Réservations annulées</a>
+                        </nav>
 
                         <section aria-label="Indicateurs d’annulation">
                             <div class="admin-kpis">
@@ -153,7 +151,7 @@
                         <section class="admin-panel" aria-labelledby="cancel-list-title">
                             <div class="admin-panel-header">
                                 <div>
-                                    <h2 id="cancel-list-title">Demandes &amp; décisions d’annulation (${fn:length(requests)})</h2>
+                                    <h2 id="cancel-list-title">Demandes et décisions d’annulation (${pageTotal})</h2>
                                     <p class="admin-panel-subtitle">Les montants remboursables affichés constituent un suivi administratif théorique (aucun paiement réel n’est exécuté automatiquement).</p>
                                 </div>
                             </div>
@@ -220,12 +218,8 @@
                                     </div>
                                 </c:otherwise>
                             </c:choose>
+                            <%@ include file="/WEB-INF/views/fragments/admin-pagination.jspf" %>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

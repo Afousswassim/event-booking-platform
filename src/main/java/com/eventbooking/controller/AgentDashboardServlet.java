@@ -126,6 +126,7 @@ public class AgentDashboardServlet extends HttpServlet {
         public String getTime() { return time; }
         public String getVenue() { return venue; }
         public String getPrice() { return price; }
+        public String getImage() { return EventServlet.imageFor(title, category); }
         public int getCapacity() { return capacity; }
         public int getAvailablePlaces() { return availablePlaces; }
         public boolean isCounterAllowed() { return counterAllowed; }

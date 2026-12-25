@@ -25,9 +25,13 @@ import jakarta.inject.Inject;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 /**
  * Service métier fournissant les indicateurs et statistiques temps réel pour l'espace administrateur.
@@ -115,6 +119,7 @@ public class AdminDashboardService {
         Map<Long, Map<ReservationSource, Long>> reservedByEventAndSource =
                 reservationRepository.countReservedPlacesByEventAndSource();
         Map<Long, Long> confirmedCountByEvent = reservationRepository.countConfirmedReservationsByEvent();
+        Map<Long, BigDecimal> confirmedAmounts = reservationRepository.confirmedAmountsByEvent();
         Map<Long, Map<TicketStatus, Long>> ticketsByEvent = ticketRepository.countByEventAndStatus();
         Map<TicketStatus, Long> ticketTotals = ticketRepository.countByStatusGroup();
         Map<ReservationSource, Long> ticketsBySource = ticketRepository.countByReservationSource();
@@ -163,7 +168,7 @@ public class AdminDashboardService {
 
         List<EventStat> eventStats = allEvents.stream()
                 .map(event -> toEventStat(event, reservedByEvent, reservedByEventAndSource,
-                        confirmedCountByEvent, ticketsByEvent, quotaUsageByEvent,
+                        confirmedCountByEvent, confirmedAmounts, ticketsByEvent, quotaUsageByEvent,
                         rulesOverrides.getOrDefault(event.getId(), globalRules), now))
                 .sorted(Comparator.comparingInt(EventStat::fillRatePercent).reversed()
                         .thenComparing(EventStat::reservedPlaces, Comparator.reverseOrder()))
@@ -192,7 +197,7 @@ public class AdminDashboardService {
 
         List<EventStat> upcomingEvents = eventRepository.findUpcomingPublished(now, 6).stream()
                 .map(event -> toEventStat(event, reservedByEvent, reservedByEventAndSource,
-                        confirmedCountByEvent, ticketsByEvent, quotaUsageByEvent,
+                        confirmedCountByEvent, confirmedAmounts, ticketsByEvent, quotaUsageByEvent,
                         rulesOverrides.getOrDefault(event.getId(), globalRules), now))
                 .toList();
 
@@ -271,10 +276,25 @@ public class AdminDashboardService {
                 .toList();
     }
 
+    public List<ChartValue> getReservationTrend() {
+        YearMonth current = YearMonth.now();
+        YearMonth first = current.minusMonths(5);
+        Map<YearMonth, Long> counts = reservationRepository.countCreatedByMonth(first, current.plusMonths(1));
+        DateTimeFormatter label = DateTimeFormatter.ofPattern("MMM yy", Locale.FRENCH);
+        return IntStream.range(0, 6).mapToObj(first::plusMonths)
+                .map(month -> new ChartValue(month.format(label), counts.getOrDefault(month, 0L))).toList();
+    }
+
+    public record ChartValue(String label, long count) {
+        public String getLabel() { return label; }
+        public long getCount() { return count; }
+    }
+
     private static EventStat toEventStat(Event event,
                                          Map<Long, Long> reservedByEvent,
                                          Map<Long, Map<ReservationSource, Long>> reservedByEventAndSource,
                                          Map<Long, Long> confirmedCountByEvent,
+                                         Map<Long, BigDecimal> confirmedAmounts,
                                          Map<Long, Map<TicketStatus, Long>> ticketsByEvent,
                                          Map<Long, QuotaUsageSummary> quotaUsageByEvent,
                                          EffectiveBookingRules effectiveRules,
@@ -295,9 +315,7 @@ public class AdminDashboardService {
         Map<TicketStatus, Long> eventTickets = ticketsByEvent.getOrDefault(event.getId(), Map.of());
         long ticketsGenerated = eventTickets.values().stream().mapToLong(Long::longValue).sum();
         long ticketsUsed = eventTickets.getOrDefault(TicketStatus.UTILISE, 0L);
-        BigDecimal revenue = event.getPrix() != null
-                ? event.getPrix().multiply(BigDecimal.valueOf(reserved))
-                : BigDecimal.ZERO;
+        BigDecimal revenue = confirmedAmounts.getOrDefault(event.getId(), BigDecimal.ZERO);
 
         return new EventStat(
                 event.getId(),

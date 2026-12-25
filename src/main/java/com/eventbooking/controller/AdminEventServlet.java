@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -102,8 +103,18 @@ public class AdminEventServlet extends HttpServlet {
         String query = AdminWebHelper.trimToNull(request.getParameter("q"));
         Long categoryId = AdminWebHelper.positiveId(request.getParameter("categoryId"));
         EventStatus status = parseStatus(request.getParameter("statut"));
+        String sort = request.getParameter("sort");
+        if (sort == null || !List.of("date-desc", "title", "price", "date-asc").contains(sort)) sort = "date-asc";
 
-        List<Event> matching = eventService.searchEvents(query, categoryId, status);
+        Comparator<Event> order = switch (sort) {
+            case "date-desc" -> Comparator.comparing(Event::getDateDebut).reversed();
+            case "title" -> Comparator.comparing(Event::getTitre, String.CASE_INSENSITIVE_ORDER);
+            case "price" -> Comparator.comparing(Event::getPrix);
+            default -> Comparator.comparing(Event::getDateDebut);
+        };
+        List<Event> matching = eventService.searchEvents(query, categoryId, status).stream()
+                .sorted(order.thenComparing(Event::getId)).toList();
+        List<Event> page = AdminWebHelper.page(request, matching, "/admin/events", "q", "categoryId", "statut", "sort");
         Map<Long, Long> reservedMap = eventService.getReservedPlacesByEvent();
         Map<Long, Map<ReservationSource, Long>> bySourceMap = eventService.getReservedPlacesByEventAndSource();
         Map<Long, QuotaUsageSummary> quotaUsageMap = eventService.getQuotaUsageByEvent();
@@ -113,7 +124,7 @@ public class AdminEventServlet extends HttpServlet {
         Map<Long, EffectiveBookingRules> overrides = rulesService().getOverridesByEventId();
         LocalDateTime now = LocalDateTime.now();
 
-        List<EventRow> rows = matching.stream()
+        List<EventRow> rows = page.stream()
                 .map(e -> {
                     Map<ReservationSource, Long> bySource = bySourceMap.getOrDefault(e.getId(), Map.of());
                     long reserved = reservedMap.getOrDefault(e.getId(), 0L);
@@ -131,6 +142,7 @@ public class AdminEventServlet extends HttpServlet {
                 .toList();
 
         request.setAttribute("events", rows);
+        request.setAttribute("selectedSort", sort);
         request.setAttribute("categories", eventService.getAllCategories());
         request.setAttribute("statuses", EventStatus.values());
         request.setAttribute("query", query == null ? "" : query);
@@ -444,6 +456,7 @@ public class AdminEventServlet extends HttpServlet {
         return new EventRow(
                 event.getId(),
                 event.getTitre(),
+                EventServlet.imageFor(event),
                 event.getDescription() != null ? event.getDescription() : "",
                 event.getCategory() != null ? event.getCategory().getNom() : "",
                 event.getCategory() != null ? event.getCategory().getId() : 0L,
@@ -480,6 +493,7 @@ public class AdminEventServlet extends HttpServlet {
     public record EventRow(
             long id,
             String title,
+            String image,
             String description,
             String categoryName,
             long categoryId,
@@ -508,6 +522,7 @@ public class AdminEventServlet extends HttpServlet {
     ) {
         public long getId() { return id; }
         public String getTitle() { return title; }
+        public String getImage() { return image; }
         public String getDescription() { return description; }
         public String getCategoryName() { return categoryName; }
         public long getCategoryId() { return categoryId; }

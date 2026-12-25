@@ -4,18 +4,16 @@
 <c:set var="pageTitle" value="Impression billet #${pass.id}" />
 <!doctype html>
 <html lang="fr">
+<c:set var="workspaceTickets" value="${true}" />
+<c:set var="agentSubpage" value="${pageTitle}" />
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/tickets.css">
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page tickets-page ticket-detail-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content" class="client-surface">
-        <div class="site-container client-content">
-            <a class="client-link ticket-back" href="${ctx}/agent/distributions/${pass.reservationId}">← Retour à la distribution EVT-${pass.reservationId}</a>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <div class="admin-main">
+            <a class="client-link ticket-back agent-no-print" href="${ctx}/agent/distributions/${pass.reservationId}">← Retour à la distribution EVT-${pass.reservationId}</a>
             <section class="ticket-detail" aria-labelledby="print-title">
-                <header class="ticket-section-title">
+                <header class="ticket-section-title agent-no-print">
                     <h1 id="print-title">Billet guichet #${pass.id}</h1>
                     <div class="action-row ticket-actions">
                         <button class="button button-primary" type="button" onclick="window.print()">Imprimer ce billet</button>
@@ -47,7 +45,5 @@
                 </article>
             </section>
         </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

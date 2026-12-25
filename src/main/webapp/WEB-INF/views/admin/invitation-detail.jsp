@@ -6,42 +6,25 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=4">
-    <script defer src="${ctx}/js/admin.js?v=4"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="INV-${invitation.id}" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Invitation INV-${invitation.id}</p>
+                    <p class="admin-page-kicker">Invitation INV-${invitation.id}</p>
                     <h1><c:out value="${invitation.label}" /></h1>
                     <p><c:out value="${invitation.eventTitle}" /> · <c:out value="${invitation.eventDateTime}" /></p>
                 </div>
                 <div class="action-row">
-                    <a class="button button-primary" href="${ctx}/admin/invitations/new?eventId=${invitation.eventId}">+ Nouvelle pour cet événement</a>
+                    <a class="button button-primary" href="${ctx}/admin/invitations/new?eventId=${invitation.eventId}"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-plus" /></svg>Nouvelle pour cet événement</a>
                     <a class="button button-outline" href="${ctx}/admin/invitations">Toutes les invitations</a>
                 </div>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/invitations">Invitations</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">INV-${invitation.id}</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
 
                         <section class="admin-panel" aria-labelledby="inv-share-title">
@@ -115,7 +98,7 @@
                                         Cette invitation est actuellement « <c:out value="${invitation.statusLabel}" /> » : aucun envoi de notification n’est autorisé.
                                     </div>
                                 </c:when>
-                                <c:when test="${not notifRules.notificationsEnabled or not notifRules.invitationNotifEnabled or (not notifRules.emailNotificationsEnabled and not notifRules.smsNotificationsEnabled)}">
+                                <c:when test="${not notifRules.notificationsEnabled or not notifRules.invitationNotifEnabled or (not notifRules.emailNotificationsEnabled and (not smsChannelEnabled or not notifRules.smsNotificationsEnabled))}">
                                     <div class="admin-warn-box">
                                         Les notifications d’invitation ou les canaux E-mail / SMS sont désactivés pour cet événement.
                                         <a class="client-link" href="${ctx}/admin/rules?eventId=${invitation.eventId}">Configurer les règles</a>
@@ -127,6 +110,7 @@
                                             <h3>Aperçu E-mail (<c:out value="${previewEmailSubject}" />)</h3>
                                             <pre class="notif-pre"><c:out value="${previewEmailText}" /></pre>
                                         </div>
+                                        <c:if test="${smsChannelEnabled}">
                                         <div class="admin-rule-group">
                                             <h3>Aperçu SMS</h3>
                                             <div class="notif-sms-phone">
@@ -135,6 +119,7 @@
                                                 <div class="notif-sms-meta"><span>${fn:length(previewSmsText)} car.</span><span>Lien sécurisé inclus</span></div>
                                             </div>
                                         </div>
+                                        </c:if>
                                     </div>
 
                                     <form method="post" action="${ctx}/admin/invitations">
@@ -149,11 +134,11 @@
                                                     <c:if test="${notifRules.emailNotificationsEnabled}">
                                                         <option value="EMAIL">E-mail uniquement</option>
                                                     </c:if>
-                                                    <c:if test="${notifRules.smsNotificationsEnabled}">
+                                                    <c:if test="${smsChannelEnabled and notifRules.smsNotificationsEnabled}">
                                                         <option value="SMS">SMS uniquement</option>
                                                     </c:if>
-                                                    <c:if test="${notifRules.emailNotificationsEnabled and notifRules.smsNotificationsEnabled}">
-                                                        <option value="BOTH" selected>E-mail et SMS</option>
+                                                    <c:if test="${notifRules.emailNotificationsEnabled and smsChannelEnabled and notifRules.smsNotificationsEnabled}">
+                                                        <option value="BOTH">E-mail et SMS</option>
                                                     </c:if>
                                                 </select>
                                             </div>
@@ -161,10 +146,12 @@
                                                 <label for="inv-send-email">Adresse e-mail destinataire</label>
                                                 <input id="inv-send-email" class="admin-input" type="email" name="recipientEmail" maxlength="150" placeholder="invite@exemple.ma">
                                             </div>
+                                            <c:if test="${smsChannelEnabled}">
                                             <div class="admin-field">
                                                 <label for="inv-send-phone">Numéro SMS (+212 / E.164)</label>
                                                 <input id="inv-send-phone" class="admin-input" type="tel" name="recipientPhone" maxlength="30" placeholder="+212612345678">
                                             </div>
+                                            </c:if>
                                             <div class="admin-field admin-field--wide">
                                                 <label for="inv-send-note">Message d’accompagnement (facultatif)</label>
                                                 <input id="inv-send-note" class="admin-input" name="customNote" maxlength="250" placeholder="Nous avons le plaisir de vous convier à cet événement.">
@@ -231,10 +218,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

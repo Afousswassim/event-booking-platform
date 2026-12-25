@@ -141,7 +141,8 @@ public class NotificationRepository {
     public List<Long> claimDueNotificationIds(LocalDateTime now, int limit) {
         List<Notification> due = em.createQuery(
                 "SELECT n FROM Notification n WHERE "
-                        + "(n.status = :pending OR (n.status = :failed AND (n.nextRetryAt IS NULL OR n.nextRetryAt <= :now))) "
+                        + "(n.status = :pending OR (n.status = :failed AND n.nextRetryAt <= :now "
+                        + "AND n.attempts < n.maxAttempts)) "
                         + "ORDER BY n.createdAt ASC, n.id ASC",
                 Notification.class)
                 .setParameter("pending", NotificationStatus.PENDING)
@@ -227,7 +228,8 @@ public class NotificationRepository {
     public List<Notification> searchAdmin(String query, NotificationChannel channel, NotificationType type,
                                           NotificationStatus status, Long eventId,
                                           LocalDate dateFrom, LocalDate dateTo, boolean demoOnly) {
-        StringBuilder jpql = new StringBuilder("SELECT n FROM Notification n WHERE 1=1");
+        String needle = query == null ? "" : query.strip().toLowerCase(java.util.Locale.ROOT);
+        StringBuilder jpql = new StringBuilder("SELECT n FROM Notification n LEFT JOIN n.event e WHERE 1=1");
         if (channel != null) jpql.append(" AND n.channel = :channel");
         if (type != null) jpql.append(" AND n.type = :type");
         if (status != null) jpql.append(" AND n.status = :status");
@@ -235,6 +237,17 @@ public class NotificationRepository {
         if (eventId != null) jpql.append(" AND n.event.id = :eventId");
         if (dateFrom != null) jpql.append(" AND n.createdAt >= :fromDate");
         if (dateTo != null) jpql.append(" AND n.createdAt < :toDate");
+        if (!needle.isEmpty()) {
+            jpql.append("""
+                     AND (CONCAT('notif-', CAST(n.id AS String)) LIKE :needle ESCAPE '!'
+                          OR CAST(n.id AS String) = :idText
+                          OR LOWER(n.referenceCode) LIKE :needle ESCAPE '!'
+                          OR LOWER(n.recipient) LIKE :needle ESCAPE '!'
+                          OR LOWER(n.recipientName) LIKE :needle ESCAPE '!'
+                          OR LOWER(n.subject) LIKE :needle ESCAPE '!'
+                          OR LOWER(e.titre) LIKE :needle ESCAPE '!')
+                    """);
+        }
         jpql.append(" ORDER BY n.createdAt DESC, n.id DESC");
 
         TypedQuery<Notification> q = em.createQuery(jpql.toString(), Notification.class)
@@ -247,12 +260,11 @@ public class NotificationRepository {
         if (dateFrom != null) q.setParameter("fromDate", dateFrom.atStartOfDay());
         if (dateTo != null) q.setParameter("toDate", dateTo.plusDays(1).atStartOfDay());
 
-        List<Notification> rows = q.setMaxResults(300).getResultList();
-        if (query == null || query.isBlank()) {
-            return rows;
+        if (!needle.isEmpty()) {
+            q.setParameter("idText", needle);
+            q.setParameter("needle", "%" + needle.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
-        String needle = query.trim().toLowerCase();
-        return rows.stream().filter(n -> matchesQuery(n, needle)).toList();
+        return q.setMaxResults(300).getResultList();
     }
 
     public List<Notification> findByUser(long userId) {
@@ -297,17 +309,6 @@ public class NotificationRepository {
         for (NotificationChannel c : NotificationChannel.values()) map.put(c, 0L);
         for (Object[] r : rows) map.put((NotificationChannel) r[0], (Long) r[1]);
         return map;
-    }
-
-    private static boolean matchesQuery(Notification n, String needle) {
-        if (("notif-" + n.getId()).contains(needle) || String.valueOf(n.getId()).equals(needle)) return true;
-        if (n.getReferenceCode() != null && n.getReferenceCode().toLowerCase().contains(needle)) return true;
-        if (n.getRecipient() != null && n.getRecipient().toLowerCase().contains(needle)) return true;
-        if (n.getRecipientName() != null && n.getRecipientName().toLowerCase().contains(needle)) return true;
-        if (n.getSubject() != null && n.getSubject().toLowerCase().contains(needle)) return true;
-        if (n.getEvent() != null && n.getEvent().getTitre() != null
-                && n.getEvent().getTitre().toLowerCase().contains(needle)) return true;
-        return false;
     }
 
     private EntityGraph<Notification> detailGraph() {

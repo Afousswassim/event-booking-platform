@@ -5,39 +5,21 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=5">
-    <script defer src="${ctx}/js/admin.js?v=5"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="Attribuer" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Administration · Priorités clients</p>
-                    <h1>Attribuer une priorité.</h1>
+                    <h1>Attribuer une priorité</h1>
                     <p>Configurez un niveau Prioritaire ou VIP pour un client inscrit, globalement ou pour un événement donné.</p>
                 </div>
                 <a class="button button-outline" href="${ctx}/admin/priorities">Retour aux priorités</a>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/priorities">Priorités</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">Attribuer</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
                         <c:if test="${not empty formError}">
                             <div class="admin-alert admin-alert--error" role="alert"><c:out value="${formError}" /></div>
@@ -125,10 +107,5 @@
                             </form>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

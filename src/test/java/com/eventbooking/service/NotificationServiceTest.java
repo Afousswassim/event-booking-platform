@@ -7,6 +7,7 @@ import com.eventbooking.service.BookingRulesService.RuleUpdate;
 import com.eventbooking.service.ProviderResult.FailureKind;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -78,9 +79,11 @@ class NotificationServiceTest extends BaseJpaTest {
     private SmsProvider controllableSmsProvider;
     private ProviderResult nextEmailOutcome;
     private ProviderResult nextSmsOutcome;
+    private String previousSmsFlag;
 
     @BeforeEach
     void initServices() {
+        previousSmsFlag = System.setProperty("evently.sms.enabled", "true");
         categoryRepository = new CategoryRepository();
         eventRepository = new EventRepository();
         userRepository = new UserRepository();
@@ -122,6 +125,52 @@ class NotificationServiceTest extends BaseJpaTest {
         });
     }
 
+    @AfterEach
+    void restoreSmsFlag() {
+        if (previousSmsFlag == null) System.clearProperty("evently.sms.enabled");
+        else System.setProperty("evently.sms.enabled", previousSmsFlag);
+    }
+
+    @Test
+    void disabledSmsPreventsQueueingAndSkipsExistingMessages() {
+        doInTransaction(() -> {
+            User user = newUser("Canal test", Role.CLIENT, "0612345678");
+            Event event = newPublishedEvent("Canal e-mail", 10, new BigDecimal("60.00"), LocalDateTime.now(clock).plusDays(2));
+            configureNotifRules(event.getId(), true, true, true, true, true, true, true, true, false, false, 24, CancellationMode.AUTOMATIC);
+            reservationService.reserver(user.getId(), event.getId(), 1);
+            Notification oldSms = notificationRepository.searchAdmin(null, NotificationChannel.SMS,
+                    null, null, event.getId(), null, null, false).getFirst();
+            System.setProperty("evently.sms.enabled", "false");
+            Reservation second = reservationService.reserver(user.getId(), event.getId(), 1);
+            assertThat(notificationRepository.searchAdmin(null, null, null, null, event.getId(), null, null, false)
+                    .stream().filter(notification -> notification.getReservation().getId().equals(second.getId())).toList())
+                    .extracting(Notification::getChannel).containsExactly(NotificationChannel.EMAIL);
+            assertThat(dispatcher.dispatchSingle(oldSms.getId()).getStatus()).isEqualTo(NotificationStatus.SKIPPED);
+        });
+    }
+
+    @Test
+    void schedulerDoesNotClaimTerminalOrExhaustedFailures() {
+        doInTransaction(() -> {
+            LocalDateTime now = LocalDateTime.now(clock);
+            List<Long> ids = new ArrayList<>();
+            for (int index = 0; index < 3; index++) {
+                Notification notification = new Notification();
+                notification.setType(NotificationType.BOOKING_CONFIRMED);
+                notification.setChannel(NotificationChannel.EMAIL);
+                notification.setTextContent("Notification de test");
+                notification.setStatus(NotificationStatus.FAILED);
+                notification.setCreatedAt(now.minusHours(1));
+                notification.setIdempotencyKey("retry-regression-" + index);
+                notification.setAttempts(index == 1 ? 4 : 1);
+                notification.setMaxAttempts(4);
+                notification.setNextRetryAt(index == 0 ? null : now.minusMinutes(1));
+                ids.add(notificationRepository.save(notification).getId());
+            }
+            assertThat(notificationRepository.claimDueNotificationIds(now, 25)).containsExactly(ids.getLast());
+        });
+    }
+
     private User newUser(String nom, Role role, String phone) {
         User u = new User(nom, nom.toLowerCase().replace(" ", "") + "-" + UUID.randomUUID().toString().substring(0, 6) + "@evently.ma", "hash", role);
         u.setTelephone(phone);
@@ -159,6 +208,7 @@ class NotificationServiceTest extends BaseJpaTest {
     @DisplayName("Génération multi-canaux : ONLINE, GUICHET (client/walk-in/sans coordonnées), INVITATION, envoi lien et refus expirée/révoquée")
     void generatesChannelSpecificNotificationsAndRespectsOptCoordsAndInvitationState() {
         doInTransaction(() -> {
+            notificationService.updateSettings(NotificationMode.DEMO, "http://localhost:8081/event-booking-platform", 4);
             User admin = newUser("Admin Notif", Role.ADMIN, null);
             User agent = newUser("Agent Notif", Role.AGENT, null);
             User client = newUser("Sara Client", Role.CLIENT, "0612345678");

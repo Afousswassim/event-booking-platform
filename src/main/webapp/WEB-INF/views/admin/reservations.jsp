@@ -6,27 +6,17 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=4">
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Suivi administratif</p>
-                    <h1>Réservations &amp; billets.</h1>
+                    <h1>Réservations</h1>
                     <p>Consultez l’ensemble des réservations clients, filtrez par événement ou période et vérifiez le statut des billets émis.</p>
                 </div>
             </div>
         </header>
-
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
 
                     <div class="admin-main">
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
@@ -116,7 +106,7 @@
                         <section class="admin-panel" aria-labelledby="res-list-title">
                             <div class="admin-panel-header">
                                 <div>
-                                    <h2 id="res-list-title">Réservations (${fn:length(reservations)})</h2>
+                                    <h2 id="res-list-title">Réservations (${pageTotal})</h2>
                                     <p class="admin-panel-subtitle">
                                         ${confirmedCount} confirmée(s) (${totalPlaces} places) · ${cancelledCount} annulée(s)
                                     </p>
@@ -196,12 +186,8 @@
                                     </div>
                                 </c:otherwise>
                             </c:choose>
+                            <%@ include file="/WEB-INF/views/fragments/admin-pagination.jspf" %>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

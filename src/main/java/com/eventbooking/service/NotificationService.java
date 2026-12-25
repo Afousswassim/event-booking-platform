@@ -216,8 +216,8 @@ public class NotificationService {
         }
         String validPhone = null;
         if (sendSms) {
-            if (!rules.smsNotificationsEnabled()) {
-                throw new IllegalStateException("Le canal SMS est désactivé dans les règles de cet événement.");
+            if (!providerConfig.isSmsChannelEnabled() || !rules.smsNotificationsEnabled()) {
+                throw new IllegalStateException("Le canal SMS est désactivé.");
             }
             validPhone = PhoneUtils.normalizeToE164(phoneInput);
             if (validPhone == null) {
@@ -646,7 +646,7 @@ public class NotificationService {
             }
         }
 
-        if (attemptSms && rules.smsNotificationsEnabled()) {
+        if (attemptSms && providerConfig.isSmsChannelEnabled() && rules.smsNotificationsEnabled()) {
             String key = truncate(baseKey + ":SMS", 160);
             if (!notificationRepository.existsByIdempotencyKey(key)) {
                 String e164 = PhoneUtils.normalizeToE164(phoneRecipient);

@@ -5,39 +5,21 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=5">
-    <script defer src="${ctx}/js/admin.js?v=5"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="Créer" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Administration · Accès privilégié</p>
-                    <h1>Créer une invitation.</h1>
+                    <h1>Créer une invitation</h1>
                     <p>Générez un lien cryptographiquement sécurisé respectant les règles effectives de l’événement.</p>
                 </div>
                 <a class="button button-outline" href="${ctx}/admin/invitations">Retour aux invitations</a>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/invitations">Invitations</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">Créer</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
                         <c:if test="${not empty formError}">
                             <div class="admin-alert admin-alert--error" role="alert"><c:out value="${formError}" /></div>
@@ -156,10 +138,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

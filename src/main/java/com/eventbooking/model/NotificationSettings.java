@@ -24,7 +24,7 @@ public class NotificationSettings implements Serializable {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
-    private NotificationMode mode = NotificationMode.DEMO;
+    private NotificationMode mode = NotificationMode.REAL;
 
     @Column(name = "base_url", length = 255)
     private String baseUrl = "http://localhost:8081/event-booking-platform";
@@ -41,7 +41,7 @@ public class NotificationSettings implements Serializable {
     public static NotificationSettings defaultGlobal() {
         NotificationSettings settings = new NotificationSettings();
         settings.setSettingKey(GLOBAL_KEY);
-        settings.setMode(NotificationMode.DEMO);
+        settings.setMode(NotificationMode.REAL);
         settings.setBaseUrl("http://localhost:8081/event-booking-platform");
         settings.setMaxRetryAttempts(4);
         settings.setUpdatedAt(LocalDateTime.now());
@@ -65,7 +65,7 @@ public class NotificationSettings implements Serializable {
     }
 
     public void setMode(NotificationMode mode) {
-        this.mode = mode != null ? mode : NotificationMode.DEMO;
+        this.mode = mode != null ? mode : NotificationMode.REAL;
     }
 
     public String getBaseUrl() {

@@ -92,7 +92,8 @@ public class AdminPriorityServlet extends HttpServlet {
 
         LocalDateTime now = priorityService.now();
         List<PriorityAssignment> matching = priorityService.searchAssignments(query, level, eventId, activeOnly);
-        List<PriorityRow> rows = matching.stream().map(a -> toRow(a, now)).toList();
+        List<PriorityRow> rows = AdminWebHelper.page(request, matching, "/admin/priorities",
+                        "q", "level", "eventId", "state").stream().map(a -> toRow(a, now)).toList();
 
         List<PriorityAssignment> all = priorityService.searchAssignments(null, null, null, null);
         long activeVip = all.stream().filter(a -> !a.isExpired(now) && a.getLevel() == PriorityLevel.VIP).count();

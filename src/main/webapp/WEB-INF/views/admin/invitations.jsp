@@ -6,38 +6,37 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=4">
-    <script defer src="${ctx}/js/admin.js?v=4"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Administration · Accès privilégié</p>
-                    <h1>Liens d’invitation.</h1>
+                    <h1>Invitations</h1>
                     <p>Générez des liens d’accès sécurisés, suivez leur utilisation en temps réel et révoquez-les à tout moment.</p>
                 </div>
                 <div class="action-row">
-                    <a class="button button-primary" href="${ctx}/admin/invitations/new">+ Nouvelle invitation</a>
+                    <a class="button button-primary" href="${ctx}/admin/invitations/new"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-plus" /></svg>Nouvelle invitation</a>
                     <a class="button button-outline" href="${ctx}/admin/rules">Règles d’invitation</a>
                 </div>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <nav class="admin-section-nav" aria-label="État des invitations">
+                            <a href="${ctx}/admin/invitations" ${empty selectedStatus ? 'aria-current="page"' : ''}>Toutes</a>
+                            <c:forEach var="state" items="${statuses}">
+                                <c:url var="stateUrl" value="/admin/invitations">
+                                    <c:param name="statut" value="${state.name()}" />
+                                    <c:if test="${not empty selectedEventId}"><c:param name="eventId" value="${selectedEventId}" /></c:if>
+                                </c:url>
+                                <a href="<c:out value='${stateUrl}' />" ${selectedStatus eq state.name() ? 'aria-current="page"' : ''}><c:out value="${state.label}" /></a>
+                            </c:forEach>
+                        </nav>
 
                         <section aria-label="Indicateurs invitations">
-                            <div class="admin-kpis" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                            <div class="admin-kpis admin-kpis--three">
                                 <article class="admin-kpi">
                                     <div class="admin-kpi-top">
                                         <span class="admin-kpi-label">Invitations créées</span>
@@ -112,10 +111,10 @@
                         <section class="admin-panel" aria-labelledby="inv-list-title">
                             <div class="admin-panel-header">
                                 <div>
-                                    <h2 id="inv-list-title">Invitations (${fn:length(invitations)})</h2>
+                                    <h2 id="inv-list-title">Invitations (${pageTotal})</h2>
                                     <p class="admin-panel-subtitle">Cliquez sur un lien pour consulter ses réservations ou révoquer l’accès.</p>
                                 </div>
-                                <a class="button button-primary admin-btn-sm" href="${ctx}/admin/invitations/new">+ Créer une invitation</a>
+                                <a class="button button-primary admin-btn-sm" href="${ctx}/admin/invitations/new"><svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-plus" /></svg>Créer une invitation</a>
                             </div>
 
                             <c:choose>
@@ -161,26 +160,31 @@
                                                             <span class="admin-badge admin-badge--${inv.statusCode}"><c:out value="${inv.statusLabel}" /></span>
                                                         </td>
                                                         <td>
-                                                            <div class="admin-row-actions">
-                                                                <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/invitations/${inv.id}">Détails</a>
-                                                                <c:if test="${inv.active}">
-                                                                    <button type="button" class="button client-secondary admin-btn-sm"
-                                                                            data-copy-invite="<c:out value='${inv.inviteUrl}' />">Copier le lien</button>
-                                                                </c:if>
-                                                                <c:if test="${inv.revocable}">
-                                                                    <form method="post" action="${ctx}/admin/invitations"
-                                                                          data-confirm="Révoquer cette invitation ? Les réservations déjà confirmées resteront valides.">
-                                                                        <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
-                                                                        <input type="hidden" name="action" value="revoke">
-                                                                        <input type="hidden" name="id" value="${inv.id}">
-                                                                        <input type="hidden" name="returnTo" value="list">
-                                                                        <button type="submit" class="button admin-btn-warning admin-btn-sm">Révoquer</button>
-                                                                    </form>
-                                                                </c:if>
-                                                                <c:if test="${not inv.active}">
-                                                                    <a class="button button-primary admin-btn-sm" href="${ctx}/admin/invitations/new?eventId=${inv.eventId}">Recréer</a>
-                                                                </c:if>
-                                                            </div>
+                                                            <details class="admin-action-menu">
+                                                                <summary class="button client-secondary admin-btn-sm" aria-label="Actions">
+                                                                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-more" /></svg>
+                                                                </summary>
+                                                                <div class="admin-row-actions">
+                                                                    <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/invitations/${inv.id}">Détails</a>
+                                                                    <c:if test="${inv.active}">
+                                                                        <button type="button" class="button client-secondary admin-btn-sm"
+                                                                                data-copy-invite="<c:out value='${inv.inviteUrl}' />">Copier le lien</button>
+                                                                    </c:if>
+                                                                    <c:if test="${inv.revocable}">
+                                                                        <form method="post" action="${ctx}/admin/invitations"
+                                                                              data-confirm="Révoquer cette invitation ? Les réservations déjà confirmées resteront valides.">
+                                                                            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
+                                                                            <input type="hidden" name="action" value="revoke">
+                                                                            <input type="hidden" name="id" value="${inv.id}">
+                                                                            <input type="hidden" name="returnTo" value="list">
+                                                                            <button type="submit" class="button admin-btn-warning admin-btn-sm">Révoquer</button>
+                                                                        </form>
+                                                                    </c:if>
+                                                                    <c:if test="${not inv.active}">
+                                                                        <a class="button button-primary admin-btn-sm" href="${ctx}/admin/invitations/new?eventId=${inv.eventId}">Recréer</a>
+                                                                    </c:if>
+                                                                </div>
+                                                            </details>
                                                         </td>
                                                     </tr>
                                                 </c:forEach>
@@ -189,12 +193,8 @@
                                     </div>
                                 </c:otherwise>
                             </c:choose>
+                            <%@ include file="/WEB-INF/views/fragments/admin-pagination.jspf" %>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

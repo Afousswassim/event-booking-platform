@@ -6,34 +6,23 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css">
-    <script defer src="${ctx}/js/admin.js"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Organisation du catalogue</p>
-                    <h1>Gestion des catégories.</h1>
+                    <h1>Catégories</h1>
                     <p>Structurez le catalogue Evently en veillant à l’unicité des noms et à l’intégrité des événements liés.</p>
                 </div>
                 <a class="button button-outline" href="${ctx}/admin/events">Voir les événements</a>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
 
-                        <div class="admin-grid-2">
+                        <div class="admin-category-layout">
                             <section class="admin-panel" aria-labelledby="cat-form-title">
                                 <div class="admin-panel-header">
                                     <div>
@@ -74,11 +63,11 @@
                                 </form>
                             </section>
 
-                            <section class="admin-panel" aria-labelledby="cat-search-title">
+                            <section class="admin-panel" aria-labelledby="cat-list-title">
                                 <div class="admin-panel-header">
                                     <div>
-                                        <h2 id="cat-search-title">Rechercher une catégorie</h2>
-                                        <p class="admin-panel-subtitle">${totalCategories} catégorie(s) enregistrée(s) au total</p>
+                                        <h2 id="cat-list-title">Catégories (${fn:length(categories)} sur ${totalCategories})</h2>
+                                        <p class="admin-panel-subtitle">La suppression est disponible pour les catégories sans événement associé.</p>
                                     </div>
                                 </div>
                                 <form class="admin-toolbar" method="get" action="${ctx}/admin/categories">
@@ -92,16 +81,6 @@
                                         <a class="button client-secondary" href="${ctx}/admin/categories">Tout afficher</a>
                                     </div>
                                 </form>
-                            </section>
-                        </div>
-
-                        <section class="admin-panel" aria-labelledby="cat-list-title">
-                            <div class="admin-panel-header">
-                                <div>
-                                    <h2 id="cat-list-title">Catégories (${fn:length(categories)})</h2>
-                                    <p class="admin-panel-subtitle">Une catégorie liée à un ou plusieurs événements ne peut pas être supprimée.</p>
-                                </div>
-                            </div>
 
                             <c:choose>
                                 <c:when test="${empty categories}">
@@ -139,22 +118,27 @@
                                                             </a>
                                                         </td>
                                                         <td>
-                                                            <div class="admin-row-actions">
-                                                                <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/categories?editId=${cat.id}">Modifier</a>
-                                                                <c:choose>
-                                                                    <c:when test="${cat.eventCount gt 0}">
-                                                                        <span class="admin-field-hint">Utilisée</span>
-                                                                    </c:when>
-                                                                    <c:otherwise>
-                                                                        <form method="post" action="${ctx}/admin/categories" data-confirm="Supprimer la catégorie « ${fn:escapeXml(cat.name)} » ?">
-                                                                            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
-                                                                            <input type="hidden" name="action" value="delete">
-                                                                            <input type="hidden" name="id" value="${cat.id}">
-                                                                            <button class="button admin-btn-sm admin-btn-danger" type="submit">Supprimer</button>
-                                                                        </form>
-                                                                    </c:otherwise>
-                                                                </c:choose>
-                                                            </div>
+                                                            <details class="admin-action-menu">
+                                                                <summary class="button client-secondary admin-btn-sm" aria-label="Actions">
+                                                                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-more" /></svg>
+                                                                </summary>
+                                                                <div class="admin-row-actions">
+                                                                    <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/categories?editId=${cat.id}">Modifier</a>
+                                                                    <c:choose>
+                                                                        <c:when test="${cat.eventCount gt 0}">
+                                                                            <span class="admin-field-hint">Utilisée</span>
+                                                                        </c:when>
+                                                                        <c:otherwise>
+                                                                            <form method="post" action="${ctx}/admin/categories" data-confirm="Supprimer la catégorie « ${fn:escapeXml(cat.name)} » ?">
+                                                                                <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
+                                                                                <input type="hidden" name="action" value="delete">
+                                                                                <input type="hidden" name="id" value="${cat.id}">
+                                                                                <button class="button admin-btn-sm admin-btn-danger" type="submit">Supprimer</button>
+                                                                            </form>
+                                                                        </c:otherwise>
+                                                                    </c:choose>
+                                                                </div>
+                                                            </details>
                                                         </td>
                                                     </tr>
                                                 </c:forEach>
@@ -163,12 +147,8 @@
                                     </div>
                                 </c:otherwise>
                             </c:choose>
-                        </section>
+                            </section>
+                        </div>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

@@ -10,9 +10,15 @@
   --color-midnight-card: #121838;
   --color-midnight-card-border: rgba(255, 255, 255, 0.09);
   
-  --color-violet: #5145E8;
+  --evently-accent: #5145E8;
+  --evently-accent-hover: #4337D4;
+  --evently-accent-tint: #EFEDFF;
+  --evently-workspace-bg: #F6F7FB;
+  --evently-workspace-border: #E2E8F0;
+  --evently-workspace-radius: 12px;
+  --color-violet: var(--evently-accent);
   --color-violet-rgb: 81, 69, 232;
-  --color-violet-hover: #4337d4;
+  --color-violet-hover: var(--evently-accent-hover);
   --color-violet-active: #372cb5;
   --color-violet-glow: rgba(81, 69, 232, 0.45);
   

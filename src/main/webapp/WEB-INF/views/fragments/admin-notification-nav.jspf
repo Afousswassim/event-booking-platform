@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav class="admin-section-nav" aria-label="Gestion des notifications">
+    <a href="${ctx}/admin/notifications" ${notificationTab eq 'history' ? 'aria-current="page"' : ''}>Historique</a>
+    <a href="${ctx}/admin/notifications/demo" ${notificationTab eq 'demo' ? 'aria-current="page"' : ''}>Boîte de démonstration</a>
+    <a href="${ctx}/admin/notifications/settings" ${notificationTab eq 'settings' ? 'aria-current="page"' : ''}>Configuration e-mail</a>
+</nav>

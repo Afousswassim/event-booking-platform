@@ -166,6 +166,10 @@ class AdminServicesTest extends BaseJpaTest {
             assertThat(stat.fillRatePercent()).isEqualTo(25);
             assertThat(stat.ticketsGenerated()).isEqualTo(7L);
             assertThat(stat.ticketsUsed()).isEqualTo(1L);
+            assertThat(stat.revenue()).isEqualByComparingTo("750.00");
+            assertThat(dashboardService.getReservationTrend()).hasSize(6)
+                    .last().extracting(AdminDashboardService.ChartValue::count)
+                    .isInstanceOfSatisfying(Long.class, count -> assertThat(count).isGreaterThanOrEqualTo(2L));
 
             List<Reservation> filtered = reservationService.searchReservations(
                     "Nadia", ev.getId(), client1.getId(), ReservationStatus.CONFIRMEE, LocalDate.now().minusDays(1), LocalDate.now().plusDays(1));

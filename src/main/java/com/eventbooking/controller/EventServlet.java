@@ -164,19 +164,64 @@ public class EventServlet extends HttpServlet {
     static EventCard toCard(Event event, Integer availablePlaces, int publicRemaining, int totalRemaining,
                             boolean quotasActive, PriorityLevel priorityLevel) {
         String category = event.getCategory().getNom();
-        String name = event.getTitre().toLowerCase(Locale.ROOT);
-        String theme = category.toLowerCase(Locale.ROOT);
-        String image = "hero-bg.jpg";
-        if (name.equals("atlas afterdark")) image = "atlas-afterdark.jpg";
-        else if (theme.contains("musique") || theme.contains("concert")) image = "event-music.jpg";
-        else if (theme.contains("art") || theme.contains("culture")) image = "event-art.jpg";
-        else if (theme.contains("tech") || theme.contains("conférence")) image = "event-tech.jpg";
+        String image = imageFor(event);
         String price = event.getPrix().signum() == 0 ? "Gratuit" : NumberFormat.getNumberInstance(Locale.FRENCH).format(event.getPrix()) + " MAD";
         var starts = event.getDateDebut();
         PriorityLevel effective = priorityLevel != null ? priorityLevel : PriorityLevel.STANDARD;
         return new EventCard(event.getId(), event.getTitre(), event.getDescription(), event.getLieu(), category,
                 starts.toString(), DATE.format(starts), TIME.format(starts), price, image, availablePlaces,
                 publicRemaining, totalRemaining, quotasActive, effective.name(), effective.getLabel());
+    }
+
+    private record ImageRule(String image, String... keywords) {
+        boolean matches(String text) {
+            for (String keyword : keywords) {
+                if (text.contains(keyword)) return true;
+            }
+            return false;
+        }
+    }
+
+    private static final List<ImageRule> TITLE_IMAGE_RULES = List.of(
+            new ImageRule("atlas-afterdark.jpg", "atlas afterdark"),
+            new ImageRule("event-festival.jpg", "mawazine", "festival"),
+            // Unsplash, yS4NZkOoNBE (microphone) and dBWvUqBoOU8 (Jens Thekkeveettil).
+            new ImageRule("event-rap.jpg", "rap marocain"),
+            new ImageRule("event-jazz.jpg", "jazz"),
+            new ImageRule("event-music.jpg", "symphon", "andalous", "concert"),
+            new ImageRule("event-tech-conf.jpg", "devsecops", "cloud native", "cybersécurité", "cybersecurite"),
+            new ImageRule("event-tech.jpg", "intelligence artificielle", "cloud summit", "summit"),
+            new ImageRule("event-sport-run.jpg", "marathon", "trail", "relais"),
+            new ImageRule("event-sport-court.jpg", "padel", "tennis", "tournoi"),
+            new ImageRule("event-workshop.jpg", "bootcamp", "ux/ui", "figma", "product lab"),
+            new ImageRule("event-training.jpg", "photographie", "masterclass", "formation", "entrepreneuriat"),
+            new ImageRule("event-culture-expo.jpg", "biennale", "exposition", "calligraphie", "musée", "musee", "galerie"),
+            new ImageRule("event-art.jpg", "palais", "lumières", "lumieres", "médina", "medina")
+    );
+
+    private static final List<ImageRule> CATEGORY_IMAGE_RULES = List.of(
+            new ImageRule("event-festival.jpg", "festival"),
+            new ImageRule("event-music.jpg", "musique", "concert"),
+            new ImageRule("event-tech.jpg", "tech", "conférence", "conference", "numérique", "numerique"),
+            new ImageRule("event-sport-run.jpg", "sport"),
+            new ImageRule("event-workshop.jpg", "atelier", "formation"),
+            new ImageRule("event-art.jpg", "art", "culture")
+    );
+
+    static String imageFor(Event event) {
+        return imageFor(event.getTitre(), event.getCategory() == null ? null : event.getCategory().getNom());
+    }
+
+    static String imageFor(String title, String category) {
+        String name = title == null ? "" : title.toLowerCase(Locale.ROOT);
+        String theme = category == null ? "" : category.toLowerCase(Locale.ROOT);
+        for (ImageRule rule : TITLE_IMAGE_RULES) {
+            if (rule.matches(name)) return rule.image();
+        }
+        for (ImageRule rule : CATEGORY_IMAGE_RULES) {
+            if (rule.matches(theme)) return rule.image();
+        }
+        return "hero-bg.jpg";
     }
 
     public record EventCard(long id, String title, String description, String venue, String category,
@@ -193,6 +238,9 @@ public class EventServlet extends HttpServlet {
         public String getTime() { return time; }
         public String getPrice() { return price; }
         public String getImage() { return image; }
+        public boolean isFictional() {
+            return description != null && description.contains("Événement fictif du catalogue Evently.");
+        }
         public Integer getAvailablePlaces() { return availablePlaces; }
         public int getPublicRemaining() { return publicRemaining; }
         public int getTotalRemaining() { return totalRemaining; }

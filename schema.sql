@@ -268,7 +268,7 @@ CREATE TABLE IF NOT EXISTS `cancellation_requests` (
 CREATE TABLE IF NOT EXISTS `notification_settings` (
     `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `setting_key` VARCHAR(32) NOT NULL UNIQUE,
-    `mode` ENUM('DEMO', 'REAL') NOT NULL DEFAULT 'DEMO',
+    `mode` ENUM('DEMO', 'REAL') NOT NULL DEFAULT 'REAL',
     `base_url` VARCHAR(255) NULL,
     `max_retry_attempts` INT NOT NULL DEFAULT 4,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -276,7 +276,7 @@ CREATE TABLE IF NOT EXISTS `notification_settings` (
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO `notification_settings` (`setting_key`, `mode`, `base_url`, `max_retry_attempts`)
-VALUES ('GLOBAL', 'DEMO', 'http://localhost:8081/event-booking-platform', 4);
+VALUES ('GLOBAL', 'REAL', 'http://localhost:8081/event-booking-platform', 4);
 
 -- 9. Table notifications (Transactional Outbox & historique e-mail/SMS)
 CREATE TABLE IF NOT EXISTS `notifications` (

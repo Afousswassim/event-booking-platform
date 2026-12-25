@@ -2,8 +2,8 @@ package com.eventbooking.controller;
 
 import com.eventbooking.model.EventStatus;
 import com.eventbooking.model.Reservation;
-import com.eventbooking.model.ReservationStatus;
 import com.eventbooking.service.AdminDashboardService;
+import com.eventbooking.service.AdminDashboardService.ChartValue;
 import com.eventbooking.service.AdminDashboardService.DashboardSnapshot;
 import com.eventbooking.service.AdminDashboardService.EventStat;
 import jakarta.inject.Inject;
@@ -14,7 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -37,157 +37,64 @@ public class AdminDashboardServlet extends HttpServlet {
         List<EventMetricRow> upcomingRows = snapshot.upcomingEvents().stream()
                 .map(AdminDashboardServlet::toEventMetricRow)
                 .toList();
-        List<EventMetricRow> eventStatRows = snapshot.eventStats().stream()
-                .map(AdminDashboardServlet::toEventMetricRow)
-                .toList();
         List<RecentReservationRow> recentRows = snapshot.recentReservations().stream()
+                .limit(5)
                 .map(AdminDashboardServlet::toRecentRow)
                 .toList();
 
-        long confirmedShare = snapshot.totalReservations() > 0
-                ? Math.round((snapshot.confirmedReservations() * 100.0) / snapshot.totalReservations())
-                : 0;
-        long usedTicketShare = snapshot.totalTickets() > 0
-                ? Math.round((snapshot.usedTickets() * 100.0) / snapshot.totalTickets())
-                : 0;
-        long validTicketShare = snapshot.totalTickets() > 0
-                ? Math.round((snapshot.validTickets() * 100.0) / snapshot.totalTickets())
-                : 0;
-
         request.setAttribute("snapshot", snapshot);
         request.setAttribute("cancellations", snapshot.cancellationOverview());
-        request.setAttribute("totalRefundableFormatted", AdminWebHelper.formatAmount(snapshot.cancellationOverview().totalRefundableAmount()));
-        request.setAttribute("pendingRefundableFormatted", AdminWebHelper.formatAmount(snapshot.cancellationOverview().pendingRefundableAmount()));
         request.setAttribute("upcomingEvents", upcomingRows);
-        request.setAttribute("eventStats", eventStatRows);
         request.setAttribute("recentReservations", recentRows);
-        request.setAttribute("confirmedShare", confirmedShare);
-        request.setAttribute("usedTicketShare", usedTicketShare);
-        request.setAttribute("validTicketShare", validTicketShare);
+        LocalDateTime now = LocalDateTime.now();
+        request.setAttribute("upcomingCount", snapshot.eventStats().stream()
+                .filter(event -> event.statut() == EventStatus.PUBLIE && !event.dateDebut().isBefore(now)).count());
+        addChart(request, "trend", dashboardService.getReservationTrend());
+        addChart(request, "channels", List.of(
+                new ChartValue("En ligne", snapshot.onlineReservations()),
+                new ChartValue("Guichet", snapshot.counterDistributions()),
+                new ChartValue("Invitation", snapshot.invitationReservations())));
         request.getRequestDispatcher(DASHBOARD_VIEW).forward(request, response);
     }
 
+    private static void addChart(HttpServletRequest request, String key, List<ChartValue> values) {
+        request.setAttribute(key, values);
+        request.setAttribute(key + "Max", Math.max(1, values.stream().mapToLong(ChartValue::count).max().orElse(0)));
+    }
+
     private static EventMetricRow toEventMetricRow(EventStat stat) {
-        return new EventMetricRow(
-                stat.eventId(),
-                stat.titre(),
-                stat.category(),
-                AdminWebHelper.formatDate(stat.dateDebut()),
-                AdminWebHelper.formatTime(stat.dateDebut()),
-                stat.lieu(),
-                stat.statut().name(),
-                AdminWebHelper.eventStatusLabel(stat.statut()),
-                stat.capacite(),
-                stat.reservedPlaces(),
-                stat.onlinePlaces(),
-                stat.counterPlaces(),
-                stat.invitationPlaces(),
-                stat.availablePlaces(),
-                stat.publicRemaining(),
-                stat.protectedVipRemaining(),
-                stat.protectedPriorityRemaining(),
-                stat.fillRatePercent(),
-                stat.confirmedReservations(),
-                stat.ticketsGenerated(),
-                stat.ticketsUsed(),
-                AdminWebHelper.formatAmount(stat.revenue())
-        );
+        return new EventMetricRow(stat.eventId(), stat.titre(), AdminWebHelper.formatDate(stat.dateDebut()),
+                AdminWebHelper.formatTime(stat.dateDebut()), stat.lieu(), EventServlet.imageFor(stat.titre(), stat.category()),
+                stat.statut().name(), AdminWebHelper.eventStatusLabel(stat.statut()));
     }
 
-    private static RecentReservationRow toRecentRow(Reservation r) {
-        BigDecimal total = r.getEvent() != null && r.getEvent().getPrix() != null
-                ? r.getEvent().getPrix().multiply(BigDecimal.valueOf(r.getQuantite()))
-                : BigDecimal.ZERO;
-        return new RecentReservationRow(
-                r.getId() != null ? r.getId() : 0L,
-                r.getDisplayBeneficiaryName(),
-                r.getDisplayBeneficiaryEmail(),
-                r.getEvent() != null && r.getEvent().getId() != null ? r.getEvent().getId() : 0L,
-                r.getEvent() != null ? r.getEvent().getTitre() : "",
-                r.getQuantite(),
-                AdminWebHelper.formatAmount(total),
-                AdminWebHelper.formatDateTime(r.getDateReservation()),
-                r.getStatut().name(),
-                AdminWebHelper.reservationStatusLabel(r.getStatut()),
-                r.getSource().name(),
-                AdminWebHelper.sourceLabel(r.getSource())
-        );
+    private static RecentReservationRow toRecentRow(Reservation reservation) {
+        return new RecentReservationRow(reservation.getId(), reservation.getDisplayBeneficiaryName(),
+                reservation.getEvent().getTitre(), reservation.getQuantite(),
+                reservation.getStatut().name(), AdminWebHelper.reservationStatusLabel(reservation.getStatut()),
+                AdminWebHelper.sourceLabel(reservation.getSource()));
     }
 
-    public record EventMetricRow(
-            long id,
-            String title,
-            String category,
-            String date,
-            String time,
-            String venue,
-            String statusCode,
-            String statusLabel,
-            int capacity,
-            long reservedPlaces,
-            long onlinePlaces,
-            long counterPlaces,
-            long invitationPlaces,
-            int availablePlaces,
-            int publicRemaining,
-            int protectedVipRemaining,
-            int protectedPriorityRemaining,
-            int fillRate,
-            long confirmedReservations,
-            long ticketsGenerated,
-            long ticketsUsed,
-            String revenue
-    ) {
+    public record EventMetricRow(long id, String title, String date, String time, String venue,
+                                 String image, String statusCode, String statusLabel) {
         public long getId() { return id; }
         public String getTitle() { return title; }
-        public String getCategory() { return category; }
         public String getDate() { return date; }
         public String getTime() { return time; }
         public String getVenue() { return venue; }
+        public String getImage() { return image; }
         public String getStatusCode() { return statusCode; }
         public String getStatusLabel() { return statusLabel; }
-        public int getCapacity() { return capacity; }
-        public long getReservedPlaces() { return reservedPlaces; }
-        public long getOnlinePlaces() { return onlinePlaces; }
-        public long getCounterPlaces() { return counterPlaces; }
-        public long getInvitationPlaces() { return invitationPlaces; }
-        public int getAvailablePlaces() { return availablePlaces; }
-        public int getPublicRemaining() { return publicRemaining; }
-        public int getProtectedVipRemaining() { return protectedVipRemaining; }
-        public int getProtectedPriorityRemaining() { return protectedPriorityRemaining; }
-        public int getProtectedTotalRemaining() { return protectedVipRemaining + protectedPriorityRemaining; }
-        public int getFillRate() { return fillRate; }
-        public long getConfirmedReservations() { return confirmedReservations; }
-        public long getTicketsGenerated() { return ticketsGenerated; }
-        public long getTicketsUsed() { return ticketsUsed; }
-        public String getRevenue() { return revenue; }
     }
 
-    public record RecentReservationRow(
-            long id,
-            String clientName,
-            String clientEmail,
-            long eventId,
-            String eventTitle,
-            int quantity,
-            String total,
-            String bookedAt,
-            String statusCode,
-            String statusLabel,
-            String sourceCode,
-            String sourceLabel
-    ) {
+    public record RecentReservationRow(long id, String clientName, String eventTitle, int quantity,
+                                       String statusCode, String statusLabel, String sourceLabel) {
         public long getId() { return id; }
         public String getClientName() { return clientName; }
-        public String getClientEmail() { return clientEmail; }
-        public long getEventId() { return eventId; }
         public String getEventTitle() { return eventTitle; }
         public int getQuantity() { return quantity; }
-        public String getTotal() { return total; }
-        public String getBookedAt() { return bookedAt; }
         public String getStatusCode() { return statusCode; }
         public String getStatusLabel() { return statusLabel; }
-        public String getSourceCode() { return sourceCode; }
         public String getSourceLabel() { return sourceLabel; }
     }
 }

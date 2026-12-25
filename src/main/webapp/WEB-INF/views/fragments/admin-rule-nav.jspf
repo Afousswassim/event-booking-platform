@@ -1,0 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav class="admin-section-nav" aria-label="Sections des règles ${ruleScopeLabel}">
+    <a href="#${ruleScope}-online">Réservations en ligne</a>
+    <a href="#${ruleScope}-counter">Distribution au guichet</a>
+    <a href="#${ruleScope}-invites">Invitations</a>
+    <a href="#${ruleScope}-priority">Priorités et quotas</a>
+    <a href="#${ruleScope}-cancel">Annulations</a>
+    <a href="#${ruleScope}-notifications">Notifications</a>
+</nav>

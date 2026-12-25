@@ -6,18 +6,15 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=7">
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="Boîte de démonstration" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Soutenance &amp; Démonstration locale · Mode actif : <c:out value="${activeModeLabel}" /></p>
-                    <h1>Boîte de démonstration Evently.</h1>
+                    <p class="admin-page-kicker">Soutenance &amp; Démonstration locale · Mode actif : <c:out value="${activeModeLabel}" /></p>
+                    <h1>Boîte de démonstration</h1>
                     <p>Visualisez les e-mails HTML et SMS générés par les opérations métier avec le statut « Simulée » (sans aucun envoi externe réel).</p>
                 </div>
                 <div class="action-row">
@@ -27,21 +24,10 @@
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/notifications">Notifications</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">Boîte de démonstration</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <c:set var="notificationTab" value="demo" />
+                        <%@ include file="/WEB-INF/views/fragments/admin-notification-nav.jspf" %>
 
                         <section class="admin-panel">
                             <form class="admin-toolbar" method="get" action="${ctx}/admin/notifications/demo">
@@ -129,10 +115,5 @@
                             </c:otherwise>
                         </c:choose>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

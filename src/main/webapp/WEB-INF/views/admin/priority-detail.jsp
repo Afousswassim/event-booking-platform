@@ -6,18 +6,14 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=5">
-    <script defer src="${ctx}/js/admin.js?v=5"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="#${assignment.id}" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Priorité #${assignment.id}</p>
+                    <p class="admin-page-kicker">Priorité #${assignment.id}</p>
                     <h1><c:out value="${assignment.clientName}" /></h1>
                     <p><c:out value="${assignment.clientEmail}" /> · <c:out value="${assignment.scopeLabel}" /></p>
                 </div>
@@ -27,20 +23,7 @@
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/priorities">Priorités</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">#${assignment.id}</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
 
                         <section class="admin-panel" aria-labelledby="prio-detail-title">
@@ -140,10 +123,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

@@ -1,11 +1,35 @@
 document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll("form[data-confirm]").forEach((form) => {
-        form.addEventListener("submit", (event) => {
-            const message = form.getAttribute("data-confirm");
-            if (message && !window.confirm(message)) {
-                event.preventDefault();
-            }
-        });
+    const confirmation = document.querySelector("[data-admin-confirm]");
+    let pendingSubmission;
+    let approvedForm;
+
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        const message = form.dataset.confirm;
+        if (!message || form === approvedForm || event.defaultPrevented) return;
+        if (!confirmation?.showModal) {
+            if (!window.confirm(message)) event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        if (confirmation.open) return;
+        pendingSubmission = { form, submitter: event.submitter };
+        confirmation.querySelector("#admin-confirm-message").textContent = message;
+        confirmation.returnValue = "";
+        confirmation.showModal();
+    });
+
+    confirmation?.addEventListener("close", () => {
+        const submission = pendingSubmission;
+        pendingSubmission = undefined;
+        if (confirmation.returnValue !== "confirm" || !submission?.form.isConnected) return;
+        approvedForm = submission.form;
+        try {
+            if (submission.submitter) submission.form.requestSubmit(submission.submitter);
+            else submission.form.requestSubmit();
+        } finally {
+            approvedForm = undefined;
+        }
     });
 
     const copyText = async (value, input) => {

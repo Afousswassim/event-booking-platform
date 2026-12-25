@@ -5,17 +5,14 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=7">
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="NOTIF-${notif.id}" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Notification NOTIF-${notif.id} · <c:out value="${notif.channelLabel}" /> · <c:out value="${notif.modeCode}" /></p>
+                    <p class="admin-page-kicker">Notification NOTIF-${notif.id} · <c:out value="${notif.channelLabel}" /> · <c:out value="${notif.modeCode}" /></p>
                     <h1><c:out value="${not empty notif.subject ? notif.subject : notif.typeLabel}" /></h1>
                     <p>Destinataire : <c:out value="${notif.recipient}" /> · <c:out value="${notif.referenceCode}" /></p>
                 </div>
@@ -28,21 +25,10 @@
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/notifications">Notifications</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">NOTIF-${notif.id}</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <c:set var="notificationTab" value="history" />
+                        <%@ include file="/WEB-INF/views/fragments/admin-notification-nav.jspf" %>
 
                         <section class="admin-panel" aria-labelledby="notif-meta-title">
                             <div class="admin-panel-header">
@@ -142,10 +128,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

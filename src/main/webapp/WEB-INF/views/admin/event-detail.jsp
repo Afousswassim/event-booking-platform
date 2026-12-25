@@ -6,18 +6,14 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css">
-    <script defer src="${ctx}/js/admin.js"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="${event.title}" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker"><c:out value="${event.categoryName}" /></p>
+                    <p class="admin-page-kicker"><c:out value="${event.categoryName}" /></p>
                     <h1><c:out value="${event.title}" /></h1>
                     <p><c:out value="${event.date}" /> à <c:out value="${event.time}" /> · <c:out value="${event.venue}" /></p>
                 </div>
@@ -33,23 +29,11 @@
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/events">Événements</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page"><c:out value="${event.title}" /></span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
 
                         <section class="admin-panel" aria-labelledby="detail-summary">
+                            <img class="admin-event-cover" src="${ctx}/images/${event.image}" alt="" width="1000" height="360">
                             <div class="admin-panel-header">
                                 <div>
                                     <h2 id="detail-summary">Fiche de l’événement</h2>
@@ -257,10 +241,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

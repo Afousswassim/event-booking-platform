@@ -106,9 +106,10 @@ public class AdminCancellationServlet extends HttpServlet {
         LocalDate dateFrom = parseDate(request.getParameter("dateFrom"));
         LocalDate dateTo = parseDate(request.getParameter("dateTo"));
 
-        List<CancellationRow> rows = cancellationService
-                .searchRequests(query, eventId, status, mode, source, refundStatus, dateFrom, dateTo)
-                .stream()
+        List<CancellationRequest> matching = cancellationService
+                .searchRequests(query, eventId, status, mode, source, refundStatus, dateFrom, dateTo);
+        List<CancellationRow> rows = AdminWebHelper.page(request, matching, "/admin/cancellations",
+                        "q", "eventId", "status", "mode", "source", "refundStatus", "dateFrom", "dateTo").stream()
                 .map(AdminCancellationServlet::toRow)
                 .toList();
 

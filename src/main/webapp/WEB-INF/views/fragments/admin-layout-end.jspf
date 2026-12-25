@@ -1,0 +1,14 @@
+<%@ page pageEncoding="UTF-8" %>
+        </main>
+    </div>
+    <dialog class="admin-confirm" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message" data-admin-confirm>
+        <form method="dialog">
+            <h2 id="admin-confirm-title">Confirmer l’action</h2>
+            <p id="admin-confirm-message"></p>
+            <div class="admin-confirm-actions">
+                <button class="button client-secondary" type="submit" value="cancel" autofocus>Annuler</button>
+                <button class="button button-primary" type="submit" value="confirm">Confirmer</button>
+            </div>
+        </form>
+    </dialog>
+</body>

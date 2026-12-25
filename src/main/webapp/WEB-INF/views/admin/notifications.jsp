@@ -2,76 +2,41 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
-<c:set var="pageTitle" value="Notifications E-mail &amp; SMS" />
+<c:set var="pageTitle" value="Notifications" />
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=7">
-    <script defer src="${ctx}/js/admin.js?v=7"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Administration des notifications · Mode : <c:out value="${activeModeLabel}" /></p>
-                    <h1>E-mails, SMS &amp; file Outbox.</h1>
-                    <p>Suivez en temps réel les confirmations, rappels automatiques, reprises et messages simulés.</p>
-                </div>
-                <div class="action-row">
-                    <a class="button button-primary" href="${ctx}/admin/notifications/demo">Boîte de démonstration</a>
-                    <a class="button button-outline" href="${ctx}/admin/notifications/settings">Paramètres techniques</a>
+                    <h1>Notifications</h1>
+                    <p>Mode actif · <c:out value="${activeModeLabel}" /></p>
                 </div>
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">Notifications</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <c:set var="notificationTab" value="history" />
+                        <%@ include file="/WEB-INF/views/fragments/admin-notification-nav.jspf" %>
 
-                        <section class="admin-kpis" aria-label="Indicateurs des notifications">
-                            <article class="admin-kpi">
-                                <div class="admin-kpi-top"><span class="admin-kpi-label">En attente</span><span class="admin-kpi-icon admin-kpi-icon--gold">◷</span></div>
-                                <div class="admin-kpi-value">${kpi.pending}</div>
-                                <p class="admin-kpi-sub">${kpi.emails} e-mail(s) · ${kpi.sms} SMS au total</p>
-                            </article>
-                            <article class="admin-kpi">
-                                <div class="admin-kpi-top"><span class="admin-kpi-label">Envoyées (réel)</span><span class="admin-kpi-icon admin-kpi-icon--violet">✓</span></div>
-                                <div class="admin-kpi-value">${kpi.realSent}</div>
-                                <p class="admin-kpi-sub">Acceptées/livrées hors simulation</p>
-                            </article>
-                            <article class="admin-kpi">
-                                <div class="admin-kpi-top"><span class="admin-kpi-label">Simulées (démo)</span><span class="admin-kpi-icon admin-kpi-icon--gold">✦</span></div>
-                                <div class="admin-kpi-value">${kpi.simulated}</div>
-                                <p class="admin-kpi-sub"><a class="client-link" href="${ctx}/admin/notifications/demo">Voir la boîte démo</a></p>
-                            </article>
-                            <article class="admin-kpi">
-                                <div class="admin-kpi-top"><span class="admin-kpi-label">En échec</span><span class="admin-kpi-icon admin-kpi-icon--coral">✕</span></div>
-                                <div class="admin-kpi-value">${kpi.failed}</div>
-                                <p class="admin-kpi-sub">${kpi.skippedOrCancelled} ignorée(s) / annulée(s)</p>
-                            </article>
-                        </section>
+                        <p class="admin-notification-summary">
+                            <a href="${ctx}/admin/notifications?status=PENDING">${kpi.pending} en attente</a>
+                            <span>${kpi.realSent} envois réels</span>
+                            <a href="${ctx}/admin/notifications?status=FAILED">${kpi.failed} en échec</a>
+                            <a href="${ctx}/admin/notifications/demo">${kpi.simulated} simulées</a>
+                        </p>
 
                         <section class="admin-panel" aria-label="Filtres de recherche">
                             <div class="admin-panel-header">
-                                <h2>Historique &amp; file Outbox (${fn:length(notifications)})</h2>
+                                <h2>Historique (${fn:length(notifications)})</h2>
                                 <form method="post" action="${ctx}/admin/notifications" style="display:inline;">
                                     <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}' />">
                                     <input type="hidden" name="action" value="runCycle">
-                                    <button class="button client-secondary admin-btn-sm" type="submit">Exécuter rappels &amp; file maintenant</button>
+                                    <button class="button client-secondary admin-btn-sm" type="submit">Traiter la file</button>
                                 </form>
                             </div>
 
@@ -196,10 +161,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

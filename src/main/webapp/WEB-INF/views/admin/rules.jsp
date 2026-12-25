@@ -7,29 +7,18 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=6">
-    <script defer src="${ctx}/js/admin.js?v=6"></script>
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Configuration métier</p>
-                    <h1>Règles de gestion.</h1>
+                    <h1>Règles de gestion</h1>
                     <p>Définissez les paramètres globaux de réservation et d’annulation, ou personnalisez des exceptions par événement sans redémarrage.</p>
                 </div>
                 <a class="button button-outline" href="${ctx}/admin/events">Voir les événements</a>
             </div>
         </header>
-
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
 
                     <div class="admin-main">
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
@@ -50,9 +39,12 @@
                                     <input type="hidden" name="selectedEventId" value="${selectedEventId}">
                                 </c:if>
 
-                                <div class="admin-grid-2">
-                                    <div class="admin-rule-group">
-                                        <h3>Règles de réservation</h3>
+                                <c:set var="ruleScope" value="global" />
+                                <c:set var="ruleScopeLabel" value="globales" />
+                                <%@ include file="/WEB-INF/views/fragments/admin-rule-nav.jspf" %>
+                                <div class="admin-rule-sections">
+                                    <div class="admin-rule-group" id="global-online">
+                                        <h3>Réservations en ligne</h3>
                                         <label class="admin-check" for="global-res-enabled">
                                             <input id="global-res-enabled" type="checkbox" name="reservationsEnabled" value="true"
                                                    ${globalRules.reservationsEnabled ? 'checked' : ''}>
@@ -75,8 +67,89 @@
                                         </div>
                                     </div>
 
-                                    <div class="admin-rule-group">
-                                        <h3>Règles d’annulation &amp; remboursement</h3>
+                                    <div class="admin-rule-group" id="global-counter">
+                                        <h3>Distribution au guichet</h3>
+                                        <label class="admin-check" for="global-counter-enabled">
+                                            <input id="global-counter-enabled" type="checkbox" name="counterDistributionEnabled" value="true"
+                                                   ${globalRules.counterDistributionEnabled ? 'checked' : ''}>
+                                            <span>
+                                                Autoriser la distribution au guichet
+                                                <small>L’ouverture générale des réservations et le délai limite s’appliquent également au guichet. Ce paramètre active ou désactive spécifiquement le canal guichet.</small>
+                                            </span>
+                                        </label>
+                                        <div class="admin-field" style="max-width: 24rem;">
+                                            <label for="global-counter-max">Nombre maximal de billets par opération au guichet</label>
+                                            <input id="global-counter-max" class="admin-input" type="number" name="counterMaxTicketsPerOperation"
+                                                   min="1" max="100" required value="${globalRules.counterMaxTicketsPerOperation}">
+                                            <p class="admin-field-hint">Plafond propre aux distributions effectuées par un agent (1 à 100 billets).</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="admin-rule-group" id="global-invites">
+                                        <h3>Invitations</h3>
+                                        <label class="admin-check" for="global-inv-enabled">
+                                            <input id="global-inv-enabled" type="checkbox" name="invitationsEnabled" value="true"
+                                                   ${globalRules.invitationsEnabled ? 'checked' : ''}>
+                                            <span>
+                                                Autoriser les réservations par lien d’invitation
+                                                <small>Respecte l’ouverture générale des réservations, le plafond de billets par commande et le délai limite avant l’événement. La désactivation bloque immédiatement toute nouvelle utilisation ; la modification des plafonds ne modifie pas rétroactivement les invitations déjà émises.</small>
+                                            </span>
+                                        </label>
+                                        <div class="admin-grid-2">
+                                            <div class="admin-field">
+                                                <label for="global-inv-validity">Durée maximale de validité (en heures)</label>
+                                                <input id="global-inv-validity" class="admin-input" type="number" name="invitationValidityHours"
+                                                       min="1" max="8760" required value="${globalRules.invitationValidityHours}">
+                                                <p class="admin-field-hint">Durée autorisée lors de la création d’un lien (1 à 8760 heures).</p>
+                                            </div>
+                                            <div class="admin-field">
+                                                <label for="global-inv-max-uses">Nombre maximal d’utilisations par invitation</label>
+                                                <input id="global-inv-max-uses" class="admin-input" type="number" name="invitationMaxUses"
+                                                       min="1" max="10000" required value="${globalRules.invitationMaxUses}">
+                                                <p class="admin-field-hint">Plafond configurable à la création d’une invitation (1 à 10000 utilisations).</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="admin-rule-group" id="global-priority">
+                                        <h3>Priorités et quotas</h3>
+                                        <label class="admin-check" for="global-priority-enabled">
+                                            <input id="global-priority-enabled" type="checkbox" name="priorityBookingEnabled" value="true"
+                                                   ${globalRules.priorityBookingEnabled ? 'checked' : ''}>
+                                            <span>
+                                                Activer les quotas prioritaires (VIP et Prioritaire)
+                                                <small>Les pourcentages globaux sont convertis par arrondi entier inférieur pour chaque événement héritant des règles globales. Une priorité ne contourne jamais la fermeture des réservations, les délais ou les plafonds de billets.</small>
+                                            </span>
+                                        </label>
+                                        <c:if test="${globalCutoffConflict}">
+                                            <div class="admin-warn-box" role="status">
+                                                Attention : le délai limite général de réservation (${globalRules.reservationCutoffHours} h) est supérieur ou égal au délai de libération des quotas (${globalRules.priorityWindowHours} h). Aucune place libérée ne pourra être réservée après la libération.
+                                            </div>
+                                        </c:if>
+                                        <div class="admin-grid-2" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                                            <div class="admin-field">
+                                                <label for="global-priority-vip">Quota VIP global (%)</label>
+                                                <input id="global-priority-vip" class="admin-input" type="number" name="priorityVipQuota"
+                                                       min="0" max="100" required value="${globalRules.priorityVipQuota}">
+                                                <p class="admin-field-hint">0 à 100 % réservés au niveau VIP.</p>
+                                            </div>
+                                            <div class="admin-field">
+                                                <label for="global-priority-pri">Quota Prioritaire global (%)</label>
+                                                <input id="global-priority-pri" class="admin-input" type="number" name="priorityQuota"
+                                                       min="0" max="100" required value="${globalRules.priorityQuota}">
+                                                <p class="admin-field-hint">VIP % + Prioritaire % &le; 100 %.</p>
+                                            </div>
+                                            <div class="admin-field">
+                                                <label for="global-priority-window">Libération automatique (h avant début)</label>
+                                                <input id="global-priority-window" class="admin-input" type="number" name="priorityWindowHours"
+                                                       min="0" max="8760" required value="${globalRules.priorityWindowHours}">
+                                                <p class="admin-field-hint">Ex. 24 libère les places protégées 24h avant.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="admin-rule-group" id="global-cancel">
+                                        <h3>Annulations et remboursement théorique</h3>
                                         <input type="hidden" name="invitationCancellationsEnabledPresent" value="1">
                                         <label class="admin-check" for="global-cancel-enabled">
                                             <input id="global-cancel-enabled" type="checkbox" name="cancellationsEnabled" value="true"
@@ -127,89 +200,8 @@
                                         </div>
                                     </div>
 
-                                    <div class="admin-rule-group" style="grid-column: 1 / -1;">
-                                        <h3>Distribution au guichet</h3>
-                                        <label class="admin-check" for="global-counter-enabled">
-                                            <input id="global-counter-enabled" type="checkbox" name="counterDistributionEnabled" value="true"
-                                                   ${globalRules.counterDistributionEnabled ? 'checked' : ''}>
-                                            <span>
-                                                Autoriser la distribution au guichet
-                                                <small>L’ouverture générale des réservations et le délai limite s’appliquent également au guichet. Ce paramètre active ou désactive spécifiquement le canal guichet.</small>
-                                            </span>
-                                        </label>
-                                        <div class="admin-field" style="max-width: 24rem;">
-                                            <label for="global-counter-max">Nombre maximal de billets par opération au guichet</label>
-                                            <input id="global-counter-max" class="admin-input" type="number" name="counterMaxTicketsPerOperation"
-                                                   min="1" max="100" required value="${globalRules.counterMaxTicketsPerOperation}">
-                                            <p class="admin-field-hint">Plafond propre aux distributions effectuées par un agent (1 à 100 billets).</p>
-                                        </div>
-                                    </div>
-
-                                    <div class="admin-rule-group" style="grid-column: 1 / -1;">
-                                        <h3>Invitations</h3>
-                                        <label class="admin-check" for="global-inv-enabled">
-                                            <input id="global-inv-enabled" type="checkbox" name="invitationsEnabled" value="true"
-                                                   ${globalRules.invitationsEnabled ? 'checked' : ''}>
-                                            <span>
-                                                Autoriser les réservations par lien d’invitation
-                                                <small>Respecte l’ouverture générale des réservations, le plafond de billets par commande et le délai limite avant l’événement. La désactivation bloque immédiatement toute nouvelle utilisation ; la modification des plafonds ne modifie pas rétroactivement les invitations déjà émises.</small>
-                                            </span>
-                                        </label>
-                                        <div class="admin-grid-2">
-                                            <div class="admin-field">
-                                                <label for="global-inv-validity">Durée maximale de validité (en heures)</label>
-                                                <input id="global-inv-validity" class="admin-input" type="number" name="invitationValidityHours"
-                                                       min="1" max="8760" required value="${globalRules.invitationValidityHours}">
-                                                <p class="admin-field-hint">Durée autorisée lors de la création d’un lien (1 à 8760 heures).</p>
-                                            </div>
-                                            <div class="admin-field">
-                                                <label for="global-inv-max-uses">Nombre maximal d’utilisations par invitation</label>
-                                                <input id="global-inv-max-uses" class="admin-input" type="number" name="invitationMaxUses"
-                                                       min="1" max="10000" required value="${globalRules.invitationMaxUses}">
-                                                <p class="admin-field-hint">Plafond configurable à la création d’une invitation (1 à 10000 utilisations).</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="admin-rule-group" style="grid-column: 1 / -1;">
-                                        <h3>Gestion des priorités &amp; quotas globaux</h3>
-                                        <label class="admin-check" for="global-priority-enabled">
-                                            <input id="global-priority-enabled" type="checkbox" name="priorityBookingEnabled" value="true"
-                                                   ${globalRules.priorityBookingEnabled ? 'checked' : ''}>
-                                            <span>
-                                                Activer les quotas prioritaires (VIP et Prioritaire)
-                                                <small>Les pourcentages globaux sont convertis par arrondi entier inférieur pour chaque événement héritant des règles globales. Une priorité ne contourne jamais la fermeture des réservations, les délais ou les plafonds de billets.</small>
-                                            </span>
-                                        </label>
-                                        <c:if test="${globalCutoffConflict}">
-                                            <div class="admin-warn-box" role="status">
-                                                Attention : le délai limite général de réservation (${globalRules.reservationCutoffHours} h) est supérieur ou égal au délai de libération des quotas (${globalRules.priorityWindowHours} h). Aucune place libérée ne pourra être réservée après la libération.
-                                            </div>
-                                        </c:if>
-                                        <div class="admin-grid-2" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-                                            <div class="admin-field">
-                                                <label for="global-priority-vip">Quota VIP global (%)</label>
-                                                <input id="global-priority-vip" class="admin-input" type="number" name="priorityVipQuota"
-                                                       min="0" max="100" required value="${globalRules.priorityVipQuota}">
-                                                <p class="admin-field-hint">0 à 100 % réservés au niveau VIP.</p>
-                                            </div>
-                                            <div class="admin-field">
-                                                <label for="global-priority-pri">Quota Prioritaire global (%)</label>
-                                                <input id="global-priority-pri" class="admin-input" type="number" name="priorityQuota"
-                                                       min="0" max="100" required value="${globalRules.priorityQuota}">
-                                                <p class="admin-field-hint">VIP % + Prioritaire % &le; 100 %.</p>
-                                            </div>
-                                            <div class="admin-field">
-                                                <label for="global-priority-window">Libération automatique (h avant début)</label>
-                                                <input id="global-priority-window" class="admin-input" type="number" name="priorityWindowHours"
-                                                       min="0" max="8760" required value="${globalRules.priorityWindowHours}">
-                                                <p class="admin-field-hint">Ex. 24 libère les places protégées 24h avant.</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="admin-rule-group">
-                                        <h3>Règles de notifications &amp; rappels</h3>
+                                    <div class="admin-rule-group" id="global-notifications">
+                                        <h3>Notifications</h3>
                                         <input type="hidden" name="notificationsSectionPresent" value="1">
                                         <p class="admin-panel-subtitle">Contrôle l’activation métier des canaux et des types de messages. Le mode technique (DEMO / REAL) se règle dans <a class="client-link" href="${ctx}/admin/notifications/settings">Notifications → Paramètres</a>.</p>
                                         <label class="admin-check" for="global-notif-enabled">
@@ -223,11 +215,19 @@
                                                        ${globalRules.emailNotificationsEnabled ? 'checked' : ''}>
                                                 <span>Activer les e-mails</span>
                                             </label>
+                                            <c:choose>
+                                                <c:when test="${smsChannelEnabled}">
                                             <label class="admin-check" for="global-sms-enabled">
                                                 <input id="global-sms-enabled" type="checkbox" name="smsNotificationsEnabled" value="true"
                                                        ${globalRules.smsNotificationsEnabled ? 'checked' : ''}>
                                                 <span>Activer les SMS</span>
                                             </label>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <c:if test="${globalRules.smsNotificationsEnabled}"><input type="hidden" name="smsNotificationsEnabled" value="true"></c:if>
+                                                    <p class="admin-field-hint">Envoi SMS désactivé par la configuration serveur.</p>
+                                                </c:otherwise>
+                                            </c:choose>
                                             <label class="admin-check" for="global-booking-notif">
                                                 <input id="global-booking-notif" type="checkbox" name="bookingConfirmationNotifEnabled" value="true"
                                                        ${globalRules.bookingConfirmationNotifEnabled ? 'checked' : ''}>
@@ -325,9 +325,12 @@
                                         <input type="hidden" name="action" value="saveEvent">
                                         <input type="hidden" name="eventId" value="${selectedEvent.id}">
 
-                                        <div class="admin-grid-2">
-                                            <div class="admin-rule-group">
-                                                <h3>Règles de réservation (événement)</h3>
+                                        <c:set var="ruleScope" value="event" />
+                                        <c:set var="ruleScopeLabel" value="de l’événement" />
+                                        <%@ include file="/WEB-INF/views/fragments/admin-rule-nav.jspf" %>
+                                        <div class="admin-rule-sections">
+                                            <div class="admin-rule-group" id="event-online">
+                                                <h3>Réservations en ligne</h3>
                                                 <label class="admin-check" for="ev-res-enabled">
                                                     <input id="ev-res-enabled" type="checkbox" name="reservationsEnabled" value="true"
                                                            ${selectedRules.reservationsEnabled ? 'checked' : ''}>
@@ -348,8 +351,85 @@
                                                 </div>
                                             </div>
 
-                                            <div class="admin-rule-group">
-                                                <h3>Règles d’annulation &amp; remboursement (événement)</h3>
+                                            <div class="admin-rule-group" id="event-counter">
+                                                <h3>Distribution au guichet</h3>
+                                                <label class="admin-check" for="ev-counter-enabled">
+                                                    <input id="ev-counter-enabled" type="checkbox" name="counterDistributionEnabled" value="true"
+                                                           ${selectedRules.counterDistributionEnabled ? 'checked' : ''}>
+                                                    <span>
+                                                        Autoriser la distribution au guichet pour cet événement
+                                                        <small>Respecte également l’ouverture générale et le délai limite de réservation.</small>
+                                                    </span>
+                                                </label>
+                                                <div class="admin-field" style="max-width: 24rem;">
+                                                    <label for="ev-counter-max">Nombre maximal de billets par opération au guichet</label>
+                                                    <input id="ev-counter-max" class="admin-input" type="number" name="counterMaxTicketsPerOperation"
+                                                           min="1" max="100" required value="${selectedRules.counterMaxTicketsPerOperation}">
+                                                </div>
+                                            </div>
+
+                                            <div class="admin-rule-group" id="event-invites">
+                                                <h3>Invitations</h3>
+                                                <label class="admin-check" for="ev-inv-enabled">
+                                                    <input id="ev-inv-enabled" type="checkbox" name="invitationsEnabled" value="true"
+                                                           ${selectedRules.invitationsEnabled ? 'checked' : ''}>
+                                                    <span>
+                                                        Autoriser les liens d’invitation pour cet événement
+                                                        <small>Surcharge les règles globales pour la création et l’utilisation de liens d’invitation sur cet événement.</small>
+                                                    </span>
+                                                </label>
+                                                <div class="admin-grid-2">
+                                                    <div class="admin-field">
+                                                        <label for="ev-inv-validity">Durée maximale de validité (en heures)</label>
+                                                        <input id="ev-inv-validity" class="admin-input" type="number" name="invitationValidityHours"
+                                                               min="1" max="8760" required value="${selectedRules.invitationValidityHours}">
+                                                    </div>
+                                                    <div class="admin-field">
+                                                        <label for="ev-inv-max-uses">Nombre maximal d’utilisations par invitation</label>
+                                                        <input id="ev-inv-max-uses" class="admin-input" type="number" name="invitationMaxUses"
+                                                               min="1" max="10000" required value="${selectedRules.invitationMaxUses}">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="admin-rule-group" id="event-priority">
+                                                <h3>Priorités et quotas</h3>
+                                                <label class="admin-check" for="ev-priority-enabled">
+                                                    <input id="ev-priority-enabled" type="checkbox" name="priorityBookingEnabled" value="true"
+                                                           ${selectedRules.priorityBookingEnabled ? 'checked' : ''}>
+                                                    <span>
+                                                        Activer la protection des quotas prioritaires pour cet événement
+                                                        <small>Pour une surcharge spécifique, indiquez un nombre exact de places (VIP + Prioritaire &le; ${selectedEvent.capacite} places). Si la priorité vient des règles globales (% appliqués), enregistrez cette section pour fixer les places exactes de cet événement.</small>
+                                                    </span>
+                                                </label>
+                                                <c:if test="${selectedCutoffConflict}">
+                                                    <div class="admin-warn-box" role="status">
+                                                        Attention : le délai limite général (${selectedRules.reservationCutoffHours} h) empêchera toute réservation après la libération (${selectedRules.priorityWindowHours} h).
+                                                    </div>
+                                                </c:if>
+                                                <div class="admin-grid-2" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                                                    <div class="admin-field">
+                                                        <label for="ev-priority-vip">Quota VIP (places exactes)</label>
+                                                        <input id="ev-priority-vip" class="admin-input" type="number" name="priorityVipQuota"
+                                                               min="0" max="${selectedEvent.capacite}" required
+                                                               value="<fmt:formatNumber value='${selectedRules.customized ? selectedRules.priorityVipQuota : ((selectedEvent.capacite * selectedRules.priorityVipQuota) - ((selectedEvent.capacite * selectedRules.priorityVipQuota) % 100)) / 100}' maxFractionDigits='0' groupingUsed='false' />">
+                                                    </div>
+                                                    <div class="admin-field">
+                                                        <label for="ev-priority-pri">Quota Prioritaire (places exactes)</label>
+                                                        <input id="ev-priority-pri" class="admin-input" type="number" name="priorityQuota"
+                                                               min="0" max="${selectedEvent.capacite}" required
+                                                               value="<fmt:formatNumber value='${selectedRules.customized ? selectedRules.priorityQuota : ((selectedEvent.capacite * selectedRules.priorityQuota) - ((selectedEvent.capacite * selectedRules.priorityQuota) % 100)) / 100}' maxFractionDigits='0' groupingUsed='false' />">
+                                                    </div>
+                                                    <div class="admin-field">
+                                                        <label for="ev-priority-window">Libération automatique (h avant début)</label>
+                                                        <input id="ev-priority-window" class="admin-input" type="number" name="priorityWindowHours"
+                                                               min="0" max="8760" required value="${selectedRules.priorityWindowHours}">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="admin-rule-group" id="event-cancel">
+                                                <h3>Annulations et remboursement théorique</h3>
                                                 <input type="hidden" name="invitationCancellationsEnabledPresent" value="1">
                                                 <label class="admin-check" for="ev-cancel-enabled">
                                                     <input id="ev-cancel-enabled" type="checkbox" name="cancellationsEnabled" value="true"
@@ -398,85 +478,8 @@
                                                 </div>
                                             </div>
 
-                                            <div class="admin-rule-group" style="grid-column: 1 / -1;">
-                                                <h3>Distribution au guichet (événement)</h3>
-                                                <label class="admin-check" for="ev-counter-enabled">
-                                                    <input id="ev-counter-enabled" type="checkbox" name="counterDistributionEnabled" value="true"
-                                                           ${selectedRules.counterDistributionEnabled ? 'checked' : ''}>
-                                                    <span>
-                                                        Autoriser la distribution au guichet pour cet événement
-                                                        <small>Respecte également l’ouverture générale et le délai limite de réservation.</small>
-                                                    </span>
-                                                </label>
-                                                <div class="admin-field" style="max-width: 24rem;">
-                                                    <label for="ev-counter-max">Nombre maximal de billets par opération au guichet</label>
-                                                    <input id="ev-counter-max" class="admin-input" type="number" name="counterMaxTicketsPerOperation"
-                                                           min="1" max="100" required value="${selectedRules.counterMaxTicketsPerOperation}">
-                                                </div>
-                                            </div>
-
-                                            <div class="admin-rule-group" style="grid-column: 1 / -1;">
-                                                <h3>Invitations (événement)</h3>
-                                                <label class="admin-check" for="ev-inv-enabled">
-                                                    <input id="ev-inv-enabled" type="checkbox" name="invitationsEnabled" value="true"
-                                                           ${selectedRules.invitationsEnabled ? 'checked' : ''}>
-                                                    <span>
-                                                        Autoriser les liens d’invitation pour cet événement
-                                                        <small>Surcharge les règles globales pour la création et l’utilisation de liens d’invitation sur cet événement.</small>
-                                                    </span>
-                                                </label>
-                                                <div class="admin-grid-2">
-                                                    <div class="admin-field">
-                                                        <label for="ev-inv-validity">Durée maximale de validité (en heures)</label>
-                                                        <input id="ev-inv-validity" class="admin-input" type="number" name="invitationValidityHours"
-                                                               min="1" max="8760" required value="${selectedRules.invitationValidityHours}">
-                                                    </div>
-                                                    <div class="admin-field">
-                                                        <label for="ev-inv-max-uses">Nombre maximal d’utilisations par invitation</label>
-                                                        <input id="ev-inv-max-uses" class="admin-input" type="number" name="invitationMaxUses"
-                                                               min="1" max="10000" required value="${selectedRules.invitationMaxUses}">
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="admin-rule-group" style="grid-column: 1 / -1;">
-                                                <h3>Gestion des priorités &amp; quotas (événement · capacité ${selectedEvent.capacite} places)</h3>
-                                                <label class="admin-check" for="ev-priority-enabled">
-                                                    <input id="ev-priority-enabled" type="checkbox" name="priorityBookingEnabled" value="true"
-                                                           ${selectedRules.priorityBookingEnabled ? 'checked' : ''}>
-                                                    <span>
-                                                        Activer la protection des quotas prioritaires pour cet événement
-                                                        <small>Pour une surcharge spécifique, indiquez un nombre exact de places (VIP + Prioritaire &le; ${selectedEvent.capacite} places). Si la priorité vient des règles globales (% appliqués), enregistrez cette section pour fixer les places exactes de cet événement.</small>
-                                                    </span>
-                                                </label>
-                                                <c:if test="${selectedCutoffConflict}">
-                                                    <div class="admin-warn-box" role="status">
-                                                        Attention : le délai limite général (${selectedRules.reservationCutoffHours} h) empêchera toute réservation après la libération (${selectedRules.priorityWindowHours} h).
-                                                    </div>
-                                                </c:if>
-                                                <div class="admin-grid-2" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-                                                    <div class="admin-field">
-                                                        <label for="ev-priority-vip">Quota VIP (places exactes)</label>
-                                                        <input id="ev-priority-vip" class="admin-input" type="number" name="priorityVipQuota"
-                                                               min="0" max="${selectedEvent.capacite}" required
-                                                               value="<fmt:formatNumber value='${selectedRules.customized ? selectedRules.priorityVipQuota : ((selectedEvent.capacite * selectedRules.priorityVipQuota) - ((selectedEvent.capacite * selectedRules.priorityVipQuota) % 100)) / 100}' maxFractionDigits='0' groupingUsed='false' />">
-                                                    </div>
-                                                    <div class="admin-field">
-                                                        <label for="ev-priority-pri">Quota Prioritaire (places exactes)</label>
-                                                        <input id="ev-priority-pri" class="admin-input" type="number" name="priorityQuota"
-                                                               min="0" max="${selectedEvent.capacite}" required
-                                                               value="<fmt:formatNumber value='${selectedRules.customized ? selectedRules.priorityQuota : ((selectedEvent.capacite * selectedRules.priorityQuota) - ((selectedEvent.capacite * selectedRules.priorityQuota) % 100)) / 100}' maxFractionDigits='0' groupingUsed='false' />">
-                                                    </div>
-                                                    <div class="admin-field">
-                                                        <label for="ev-priority-window">Libération automatique (h avant début)</label>
-                                                        <input id="ev-priority-window" class="admin-input" type="number" name="priorityWindowHours"
-                                                               min="0" max="8760" required value="${selectedRules.priorityWindowHours}">
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="admin-rule-group">
-                                                <h3>Notifications &amp; rappels (événement)</h3>
+                                            <div class="admin-rule-group" id="event-notifications">
+                                                <h3>Notifications</h3>
                                                 <input type="hidden" name="notificationsSectionPresent" value="1">
                                                 <label class="admin-check" for="ev-notif-enabled">
                                                     <input id="ev-notif-enabled" type="checkbox" name="notificationsEnabled" value="true"
@@ -489,11 +492,19 @@
                                                                ${selectedRules.emailNotificationsEnabled ? 'checked' : ''}>
                                                         <span>E-mails activés</span>
                                                     </label>
+                                                    <c:choose>
+                                                        <c:when test="${smsChannelEnabled}">
                                                     <label class="admin-check" for="ev-sms-enabled">
                                                         <input id="ev-sms-enabled" type="checkbox" name="smsNotificationsEnabled" value="true"
                                                                ${selectedRules.smsNotificationsEnabled ? 'checked' : ''}>
                                                         <span>SMS activés</span>
                                                     </label>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <c:if test="${selectedRules.smsNotificationsEnabled}"><input type="hidden" name="smsNotificationsEnabled" value="true"></c:if>
+                                                            <p class="admin-field-hint">Envoi SMS désactivé par la configuration serveur.</p>
+                                                        </c:otherwise>
+                                                    </c:choose>
                                                     <label class="admin-check" for="ev-booking-notif">
                                                         <input id="ev-booking-notif" type="checkbox" name="bookingConfirmationNotifEnabled" value="true"
                                                                ${selectedRules.bookingConfirmationNotifEnabled ? 'checked' : ''}>
@@ -659,10 +670,5 @@
                             </c:choose>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>

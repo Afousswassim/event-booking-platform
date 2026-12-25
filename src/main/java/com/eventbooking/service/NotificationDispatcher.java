@@ -42,6 +42,7 @@ public class NotificationDispatcher {
     private ManagedScheduledExecutorService managedScheduler;
 
     private final Clock clock;
+    private final ProviderConfiguration providerConfig = new ProviderConfiguration();
     private final ReentrantLock localBatchLock = new ReentrantLock();
     private EmailProvider customEmailProvider;
     private SmsProvider customSmsProvider;
@@ -195,6 +196,9 @@ public class NotificationDispatcher {
     }
 
     private String checkPreSendValidity(Notification n, LocalDateTime currentTime) {
+        if (n.getChannel() == NotificationChannel.SMS && !providerConfig.isSmsChannelEnabled()) {
+            return "SKIP:Canal SMS désactivé dans la configuration serveur.";
+        }
         if (n.getType() == NotificationType.EVENT_REMINDER) {
             if (n.getReservation() != null && n.getReservation().getStatut() != ReservationStatus.CONFIRMEE) {
                 return "CANCEL:Rappel annulé : la réservation n’est plus confirmée.";

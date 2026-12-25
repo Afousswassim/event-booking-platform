@@ -5,18 +5,15 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
-    <link rel="stylesheet" href="${ctx}/css/client.css">
-    <link rel="stylesheet" href="${ctx}/css/admin.css?v=7">
+    <%@ include file="/WEB-INF/views/fragments/admin-head.jspf" %>
 </head>
-<body class="site-page">
-    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
-    <main id="main-content">
-        <header class="client-hero admin-hero">
-            <div class="site-container client-hero-content">
+<c:set var="adminSubpage" value="Paramètres" />
+<%@ include file="/WEB-INF/views/fragments/admin-layout-start.jspf" %>
+        <header class="admin-page-heading">
+            <div class="admin-page-heading-inner">
                 <div>
-                    <p class="site-kicker">Configuration technique · Mode actif : <c:out value="${activeModeLabel}" /></p>
-                    <h1>Paramètres techniques E-mail &amp; SMS.</h1>
+                    <p class="admin-page-kicker">Configuration technique · Mode actif : <c:out value="${activeModeLabel}" /></p>
+                    <h1>Paramètres de notification</h1>
                     <p>Basculez entre le mode démonstration locale (DEMO) et l’envoi réel (REAL), sans stocker de secrets en base.</p>
                 </div>
                 <div class="action-row">
@@ -26,21 +23,10 @@
             </div>
         </header>
 
-        <div class="client-surface">
-            <div class="site-container admin-content">
-                <div class="admin-shell">
-                    <%@ include file="/WEB-INF/views/fragments/admin-sidebar.jspf" %>
-
                     <div class="admin-main">
-                        <nav class="admin-breadcrumb" aria-label="Fil d’Ariane">
-                            <a href="${ctx}/admin">Tableau de bord</a>
-                            <span aria-hidden="true">/</span>
-                            <a href="${ctx}/admin/notifications">Notifications</a>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">Paramètres</span>
-                        </nav>
-
                         <%@ include file="/WEB-INF/views/fragments/admin-alerts.jspf" %>
+                        <c:set var="notificationTab" value="settings" />
+                        <%@ include file="/WEB-INF/views/fragments/admin-notification-nav.jspf" %>
 
                         <section class="admin-panel">
                             <h2>Mode de fonctionnement et reprises</h2>
@@ -97,22 +83,9 @@
                                     </dl>
                                     <p class="admin-field-hint">Variables attendues : <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM</code>, <code>SMTP_TLS_ENABLED</code>.</p>
                                 </div>
-                                <div class="admin-rule-group">
-                                    <h3>Fournisseur SMS (Twilio HTTPS)</h3>
-                                    <dl class="admin-meta-grid">
-                                        <div><dt>État</dt><dd><span class="admin-badge ${providerSummary.smsConfigured ? 'admin-badge--SENT' : 'admin-badge--FAILED'}">${providerSummary.smsConfigured ? 'Configuré' : 'Non configuré'}</span></dd></div>
-                                        <div><dt>Account SID</dt><dd><c:out value="${providerSummary.maskedSmsSid}" /></dd></div>
-                                        <div><dt>Expéditeur</dt><dd><c:out value="${providerSummary.smsFrom}" /></dd></div>
-                                    </dl>
-                                    <p class="admin-field-hint">Variables attendues : <code>SMS_ACCOUNT_SID</code>, <code>SMS_AUTH_TOKEN</code>, <code>SMS_FROM</code> (voir <code>NOTIFICATIONS.md</code>).</p>
-                                </div>
+                                <div class="admin-rule-group"><h3>Canal SMS</h3><p>${smsChannelEnabled ? "Activé par le serveur" : "Désactivé par le serveur"}</p></div>
                             </div>
                         </section>
                     </div>
-                </div>
-            </div>
-        </div>
-    </main>
-    <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-</body>
+<%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>
 </html>
