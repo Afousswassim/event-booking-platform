@@ -569,6 +569,28 @@ class NotificationServiceTest extends BaseJpaTest {
     }
 
     @Test
+    void requiresAuthenticatedStartTlsForGmailAndBlocksDemoRecipients() {
+        ProviderConfiguration gmail = new ProviderConfiguration() {
+            @Override public String getSmtpHost() { return "smtp.gmail.com"; }
+            @Override public int getSmtpPort() { return 587; }
+            @Override public boolean isSmtpTlsEnabled() { return true; }
+            @Override public String getSmtpFrom() { return "sender@example.org"; }
+            @Override public String getSmtpUsername() { return getSmtpFrom(); }
+            @Override public String getSmtpPassword() { return null; }
+            @Override public String getSmtpTestRecipient() { return null; }
+        };
+        assertThat(gmail.isSmtpConfigured()).isFalse();
+        SmtpEmailProvider smtp = new SmtpEmailProvider(gmail);
+        Notification notification = new Notification();
+        for (String email : List.of("ENSIASD@admin.com", "ENSIASD@AGENT.com", "ENSIASD@CLIENT.com")) {
+            notification.setRecipient(email);
+            assertThat(smtp.sendEmail(notification).kind()).isEqualTo(FailureKind.INVALID_EMAIL);
+        }
+        notification.setRecipient("client@example.org");
+        assertThat(smtp.sendEmail(notification).kind()).isEqualTo(FailureKind.PROVIDER_NOT_CONFIGURED);
+    }
+
+    @Test
     @DisplayName("Isolation stricte DEMO vs REAL : initialMode conservé et retry cross-mode bloqué")
     void strictModeConsistencyBetweenDemoAndReal() {
         final Long[] ids = new Long[2]; // [eventId, notifId]

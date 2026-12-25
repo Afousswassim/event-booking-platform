@@ -30,6 +30,7 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Fournisseur réel d'envoi d'e-mails via Jakarta Mail (SMTP configurable ou session JNDI WildFly).
@@ -37,6 +38,10 @@ import java.util.List;
  */
 @ApplicationScoped
 public class SmtpEmailProvider implements EmailProvider {
+
+    private static final Set<String> DEMO_RECIPIENTS = Set.of(
+            "ensiasd@admin.com", "ensiasd@agent.com", "ensiasd@client.com"
+    );
 
     private final ProviderConfiguration configuration;
 
@@ -66,6 +71,10 @@ public class SmtpEmailProvider implements EmailProvider {
             return ProviderResult.permanentFailure(FailureKind.INVALID_EMAIL,
                     "Adresse e-mail destinataire absente ou invalide.");
         }
+        if (DEMO_RECIPIENTS.contains(recipient)) {
+            return ProviderResult.permanentFailure(FailureKind.INVALID_EMAIL,
+                    "Envoi bloqué : adresse d’un compte fictif ENSIASD.");
+        }
         String restrictedRecipient = configuration.getSmtpTestRecipient();
         if (restrictedRecipient != null
                 && !recipient.equalsIgnoreCase(PhoneUtils.normalizeValidEmail(restrictedRecipient))) {
@@ -74,7 +83,7 @@ public class SmtpEmailProvider implements EmailProvider {
         }
         if (!configuration.isSmtpConfigured()) {
             return ProviderResult.permanentFailure(FailureKind.PROVIDER_NOT_CONFIGURED,
-                    "Serveur SMTP non configuré (variables SMTP_HOST et SMTP_FROM requises en mode REAL).");
+                    "Configuration SMTP incomplète. Gmail requiert le port 587, STARTTLS, SMTP_USERNAME, SMTP_PASSWORD et SMTP_FROM.");
         }
 
         try {
