@@ -69,7 +69,7 @@ public class BookingRules implements Serializable {
     private int counterMaxTicketsPerOperation = 8;
 
     @Column(name = "invitations_enabled", nullable = false)
-    private boolean invitationsEnabled = false;
+    private boolean invitationsEnabled = true;
 
     @Column(name = "invitation_validity_hours", nullable = false)
     private int invitationValidityHours = 48;
