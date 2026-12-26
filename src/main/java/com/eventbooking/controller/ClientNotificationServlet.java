@@ -42,6 +42,7 @@ public class ClientNotificationServlet extends HttpServlet {
 
         List<ClientNotificationRow> items = notificationService != null
                 ? notificationService.getClientNotifications(identity.id()).stream()
+                        .filter(NotificationService::isVisibleProductionEmail)
                         .map(ClientNotificationServlet::toClientSafeRow)
                         .toList()
                 : List.of();
@@ -91,27 +92,30 @@ public class ClientNotificationServlet extends HttpServlet {
     private static ClientNotificationRow toClientSafeRow(Notification n) {
         // Aucun champ technique (lastError, providerMessageId, notes admin internes) exposé côté client !
         String statusClientLabel = switch (n.getStatus()) {
-            case SIMULATED -> "Démonstration (Simulée)";
             case SENT, DELIVERED -> "Envoyée";
-            case PENDING, PROCESSING -> "En cours";
-            case FAILED -> "Temporairement indisponible";
-            case SKIPPED, CANCELLED -> "Non transmise";
+            case PENDING, PROCESSING -> "En attente";
+            case FAILED -> "Échec d’envoi";
+            case SKIPPED, CANCELLED, SIMULATED -> "Non envoyée";
+        };
+        String statusTone = switch (n.getStatus()) {
+            case SENT, DELIVERED -> "sent";
+            case PENDING, PROCESSING -> "pending";
+            case FAILED -> "failed";
+            case SKIPPED, CANCELLED, SIMULATED -> "neutral";
         };
         return new ClientNotificationRow(
                 n.getId() != null ? n.getId() : 0L,
                 n.getType().name(),
                 AdminWebHelper.notificationTypeLabel(n.getType()),
-                n.getChannel().name(),
-                AdminWebHelper.notificationChannelLabel(n.getChannel()),
                 n.getEvent() != null && n.getEvent().getId() != null ? n.getEvent().getId() : 0L,
                 n.getEvent() != null ? n.getEvent().getTitre() : "",
                 n.getReservation() != null && n.getReservation().getId() != null ? n.getReservation().getId() : 0L,
                 n.getReferenceCode() != null ? n.getReferenceCode() : "",
                 n.getSubject() != null ? n.getSubject() : AdminWebHelper.notificationTypeLabel(n.getType()),
                 n.getTextContent() != null ? n.getTextContent() : "",
-                AdminWebHelper.formatDateTime(n.getCreatedAt()),
+                AdminWebHelper.formatDateTime(n.getSentAt() != null ? n.getSentAt() : n.getCreatedAt()),
                 statusClientLabel,
-                n.getStatus() == NotificationStatus.SIMULATED,
+                statusTone,
                 n.isRead()
         );
     }
@@ -120,8 +124,6 @@ public class ClientNotificationServlet extends HttpServlet {
             long id,
             String typeCode,
             String typeLabel,
-            String channelCode,
-            String channelLabel,
             long eventId,
             String eventTitle,
             long reservationId,
@@ -130,14 +132,12 @@ public class ClientNotificationServlet extends HttpServlet {
             String summary,
             String dateLabel,
             String statusLabel,
-            boolean simulated,
+            String statusTone,
             boolean read
     ) {
         public long getId() { return id; }
         public String getTypeCode() { return typeCode; }
         public String getTypeLabel() { return typeLabel; }
-        public String getChannelCode() { return channelCode; }
-        public String getChannelLabel() { return channelLabel; }
         public long getEventId() { return eventId; }
         public String getEventTitle() { return eventTitle; }
         public long getReservationId() { return reservationId; }
@@ -146,7 +146,7 @@ public class ClientNotificationServlet extends HttpServlet {
         public String getSummary() { return summary; }
         public String getDateLabel() { return dateLabel; }
         public String getStatusLabel() { return statusLabel; }
-        public boolean isSimulated() { return simulated; }
+        public String getStatusTone() { return statusTone; }
         public boolean isRead() { return read; }
     }
 }

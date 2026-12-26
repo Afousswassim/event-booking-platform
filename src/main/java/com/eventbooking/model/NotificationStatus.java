@@ -6,7 +6,7 @@ package com.eventbooking.model;
 public enum NotificationStatus {
     PENDING("En attente"),
     PROCESSING("En traitement"),
-    SENT("Acceptée par fournisseur"),
+    SENT("Envoyée"),
     DELIVERED("Livrée"),
     FAILED("Échec"),
     SIMULATED("Simulée"),

@@ -13,7 +13,7 @@
             <div class="admin-page-heading-inner">
                 <div>
                     <h1>Notifications</h1>
-                    <p>Mode actif · <c:out value="${activeModeLabel}" /></p>
+                    <p>Envoi réel d’e-mails via Brevo</p>
                 </div>
             </div>
         </header>
@@ -25,9 +25,8 @@
 
                         <p class="admin-notification-summary">
                             <a href="${ctx}/admin/notifications?status=PENDING">${kpi.pending} en attente</a>
-                            <span>${kpi.realSent} envois réels</span>
+                            <a href="${ctx}/admin/notifications?status=SENT">${kpi.realSent} envoyées</a>
                             <a href="${ctx}/admin/notifications?status=FAILED">${kpi.failed} en échec</a>
-                            <a href="${ctx}/admin/notifications/demo">${kpi.simulated} simulées</a>
                         </p>
 
                         <section class="admin-panel" aria-label="Filtres de recherche">
@@ -44,15 +43,6 @@
                                 <div class="admin-field admin-field--wide">
                                     <label for="notif-q">Recherche</label>
                                     <input id="notif-q" class="admin-input" type="search" name="q" placeholder="EVT-..., INV-..., destinataire ou objet…" value="<c:out value='${query}' />">
-                                </div>
-                                <div class="admin-field">
-                                    <label for="notif-ch">Canal</label>
-                                    <select id="notif-ch" class="admin-select" name="channel">
-                                        <option value="">Tous</option>
-                                        <c:forEach var="ch" items="${channels}">
-                                            <option value="${ch.name()}" ${selectedChannel eq ch.name() ? 'selected' : ''}><c:out value="${ch.label}" /></option>
-                                        </c:forEach>
-                                    </select>
                                 </div>
                                 <div class="admin-field">
                                     <label for="notif-type">Type</label>
@@ -98,8 +88,8 @@
                             <c:choose>
                                 <c:when test="${empty notifications}">
                                     <div class="admin-empty" style="margin-top:1rem;">
-                                        <h3>Aucune notification correspondante</h3>
-                                        <p>Activez les e-mails ou SMS sur un événement depuis les <a class="client-link" href="${ctx}/admin/rules">règles de gestion</a>.</p>
+                                        <h3>Aucune notification e-mail correspondante</h3>
+                                        <p>Activez les notifications e-mail sur un événement depuis les <a class="client-link" href="${ctx}/admin/rules">règles de gestion</a>.</p>
                                     </div>
                                 </c:when>
                                 <c:otherwise>
@@ -108,10 +98,10 @@
                                             <thead>
                                                 <tr>
                                                     <th>Référence</th>
-                                                    <th>Canal &amp; Type</th>
+                                                    <th>Type</th>
                                                     <th>Destinataire</th>
                                                     <th>Événement</th>
-                                                    <th>Mode &amp; Statut</th>
+                                                    <th>Statut</th>
                                                     <th>Tentatives</th>
                                                     <th>Date</th>
                                                     <th>Action</th>
@@ -125,8 +115,8 @@
                                                             <span class="admin-cell-sub"><c:out value="${n.referenceCode}" /></span>
                                                         </td>
                                                         <td>
-                                                            <span class="admin-badge admin-badge--${n.channelCode eq 'EMAIL' ? 'ONLINE' : 'GUICHET'}"><c:out value="${n.channelLabel}" /></span>
-                                                            <span class="admin-cell-sub"><c:out value="${n.typeLabel}" /></span>
+                                                            <strong><c:out value="${n.typeLabel}" /></strong>
+                                                            <c:if test="${not empty n.subject}"><span class="admin-cell-sub"><c:out value="${n.subject}" /></span></c:if>
                                                         </td>
                                                         <td>
                                                             <strong><c:out value="${n.recipient}" /></strong>
@@ -142,12 +132,18 @@
                                                         </td>
                                                         <td>
                                                             <span class="admin-badge admin-badge--${n.statusCode}"><c:out value="${n.statusLabel}" /></span>
-                                                            <span class="admin-cell-sub"><c:out value="${n.modeCode}" /></span>
                                                         </td>
                                                         <td>${n.attempts}/${n.maxAttempts}</td>
                                                         <td>
-                                                            <span><c:out value="${n.createdAt}" /></span>
-                                                            <c:if test="${not empty n.sentAt}"><span class="admin-cell-sub">Traité : <c:out value="${n.sentAt}" /></span></c:if>
+                                                            <c:choose>
+                                                                <c:when test="${not empty n.sentAt}">
+                                                                    <span><c:out value="${n.sentAt}" /></span>
+                                                                    <span class="admin-cell-sub">Créée : <c:out value="${n.createdAt}" /></span>
+                                                                </c:when>
+                                                                <c:otherwise>
+                                                                    <span><c:out value="${n.createdAt}" /></span>
+                                                                </c:otherwise>
+                                                            </c:choose>
                                                         </td>
                                                         <td>
                                                             <a class="button client-secondary admin-btn-sm" href="${ctx}/admin/notifications/${n.id}">Inspecter</a>

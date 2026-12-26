@@ -341,12 +341,54 @@ class AdminServletTest {
         Notification sample = new Notification();
         sample.setType(NotificationType.BOOKING_CONFIRMED);
         sample.setChannel(NotificationChannel.EMAIL);
-        sample.setStatus(NotificationStatus.SIMULATED);
+        sample.setInitialMode(NotificationMode.REAL);
+        sample.setMode(NotificationMode.REAL);
+        sample.setStatus(NotificationStatus.SENT);
         sample.setTextContent("Confirmation");
         when(notificationService.markClientNotificationRead(7L, 42L)).thenReturn(sample);
 
         clientNotificationServlet.doPost(request, response);
         verify(notificationService).markClientNotificationRead(7L, 42L);
         verify(response).setHeader("Location", "/event-booking-platform/client/notifications");
+    }
+
+    @Test
+    void notificationAdminRedirectsDemoAndHidesLegacySmsAndSimulatedDetails() throws Exception {
+        when(request.getPathInfo()).thenReturn("/demo");
+        notificationServlet.doGet(request, response);
+        verify(response).setStatus(HttpServletResponse.SC_SEE_OTHER);
+        verify(response).setHeader("Location", "/event-booking-platform/admin/notifications");
+
+        reset(response);
+        when(request.getPathInfo()).thenReturn("/15");
+        Notification legacySms = new Notification();
+        legacySms.setChannel(NotificationChannel.SMS);
+        legacySms.setInitialMode(NotificationMode.REAL);
+        legacySms.setMode(NotificationMode.REAL);
+        legacySms.setStatus(NotificationStatus.SENT);
+        when(notificationService.getById(15L)).thenReturn(legacySms);
+        notificationServlet.doGet(request, response);
+        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND);
+
+        reset(response);
+        when(request.getPathInfo()).thenReturn("/16");
+        Notification legacyDemo = new Notification();
+        legacyDemo.setChannel(NotificationChannel.EMAIL);
+        legacyDemo.setInitialMode(NotificationMode.DEMO);
+        legacyDemo.setMode(NotificationMode.DEMO);
+        legacyDemo.setStatus(NotificationStatus.SIMULATED);
+        when(notificationService.getById(16L)).thenReturn(legacyDemo);
+        notificationServlet.doGet(request, response);
+        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND);
+
+        reset(response);
+        when(request.getParameter("action")).thenReturn("updateSettings");
+        when(request.getParameter("mode")).thenReturn("DEMO");
+        when(request.getParameter("baseUrl")).thenReturn("https://evently.example.ma");
+        when(request.getParameter("maxRetryAttempts")).thenReturn("4");
+        when(notificationService.updateSettings(NotificationMode.REAL, "https://evently.example.ma", 4))
+                .thenReturn(NotificationSettings.defaultGlobal());
+        notificationServlet.doPost(request, response);
+        verify(notificationService).updateSettings(NotificationMode.REAL, "https://evently.example.ma", 4);
     }
 }

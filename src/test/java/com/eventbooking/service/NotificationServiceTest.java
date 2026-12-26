@@ -719,4 +719,102 @@ class NotificationServiceTest extends BaseJpaTest {
             server.stop(0);
         }
     }
+
+    @Test
+    @DisplayName("Production Brevo : masque SMS/SIMULATED/DEMO sans supprimer l'historique et force e-mail réel")
+    void productionViewsHideLegacySmsAndDemoAndForceBrevoRealEmail() {
+        String prevEmailProvider = System.getProperty("evently.email.provider");
+        try {
+            doInTransaction(() -> {
+                User client = newUser("Client Prod", Role.CLIENT, "0612345678");
+                Event ev = newPublishedEvent("Forum Prod", 10, new BigDecimal("100.00"), LocalDateTime.now(clock).plusDays(5));
+                configureNotifRules(ev.getId(), true, true, true, true, true, true, true, true, false, false, 24, CancellationMode.AUTOMATIC);
+
+                // Historique conservé en base : 1 e-mail réel SENT, 1 e-mail réel FAILED, 1 e-mail SIMULATED, 1 SMS réel SENT
+                Notification realSent = buildTestNotif(client, ev, NotificationChannel.EMAIL, NotificationMode.REAL, NotificationStatus.SENT, "prod-sent");
+                Notification realFailed = buildTestNotif(client, ev, NotificationChannel.EMAIL, NotificationMode.REAL, NotificationStatus.FAILED, "prod-fail");
+                Notification demoEmail = buildTestNotif(client, ev, NotificationChannel.EMAIL, NotificationMode.DEMO, NotificationStatus.SIMULATED, "prod-demo");
+                Notification legacySms = buildTestNotif(client, ev, NotificationChannel.SMS, NotificationMode.REAL, NotificationStatus.SENT, "prod-sms");
+                notificationRepository.save(realSent);
+                notificationRepository.save(realFailed);
+                notificationRepository.save(demoEmail);
+                notificationRepository.save(legacySms);
+
+                // Les 4 lignes restent intactes en base
+                assertThat(notificationRepository.searchAdmin(null, null, null, null, ev.getId(), null, null, false)).hasSize(4);
+
+                // Les vues de production (admin, KPI, client) ne montrent QUE les 2 e-mails réels
+                List<Notification> prodAdmin = notificationService.searchAdminProductionNotifications(null, null, null, ev.getId(), null, null);
+                assertThat(prodAdmin).extracting(Notification::getId)
+                        .containsExactlyInAnyOrder(realSent.getId(), realFailed.getId());
+                assertThat(notificationService.searchAdminProductionNotifications(null, null, NotificationStatus.SIMULATED, ev.getId(), null, null)).isEmpty();
+
+                var kpi = notificationService.getProductionKpiSummary();
+                assertThat(kpi.getRealSent()).isEqualTo(1L);
+                assertThat(kpi.getFailed()).isEqualTo(1L);
+                assertThat(kpi.getSimulated()).isZero();
+                assertThat(kpi.getSms()).isZero();
+
+                assertThat(notificationService.getClientNotifications(client.getId()))
+                        .extracting(Notification::getId)
+                        .containsExactlyInAnyOrder(realSent.getId(), realFailed.getId());
+                assertThat(notificationService.countUnreadForClient(client.getId())).isEqualTo(1L);
+                assertThatThrownBy(() -> notificationService.markClientNotificationRead(client.getId(), demoEmail.getId()))
+                        .isInstanceOf(IllegalArgumentException.class);
+                assertThatThrownBy(() -> notificationService.markClientNotificationRead(client.getId(), legacySms.getId()))
+                        .isInstanceOf(IllegalArgumentException.class);
+
+                // Même si DB settings == DEMO et sms enabled == true, EMAIL_PROVIDER=BREVO force REAL + EMAIL uniquement
+                notificationService.updateSettings(NotificationMode.DEMO, "https://evently.example.ma", 4);
+                System.setProperty("evently.email.provider", "BREVO");
+                Reservation res = reservationService.reserver(client.getId(), ev.getId(), 1);
+                List<Notification> newNotifs = notificationRepository.searchAdmin("EVT-" + res.getId(), null, null, null, ev.getId(), null, null, false);
+                assertThat(newNotifs).hasSize(1);
+                Notification created = newNotifs.getFirst();
+                assertThat(created.getChannel()).isEqualTo(NotificationChannel.EMAIL);
+                assertThat(created.getInitialMode()).isEqualTo(NotificationMode.REAL);
+                assertThat(created.getMode()).isEqualTo(NotificationMode.REAL);
+
+                // Le scheduler ignore strictement les anciennes lignes SMS ou DEMO PENDING / PROCESSING sous EMAIL_PROVIDER=BREVO
+                Notification pendingDemo = buildTestNotif(client, ev, NotificationChannel.EMAIL, NotificationMode.DEMO, NotificationStatus.PENDING, "pending-demo");
+                Notification pendingSms = buildTestNotif(client, ev, NotificationChannel.SMS, NotificationMode.REAL, NotificationStatus.PENDING, "pending-sms");
+                Notification stuckDemo = buildTestNotif(client, ev, NotificationChannel.EMAIL, NotificationMode.DEMO, NotificationStatus.PROCESSING, "stuck-demo");
+                stuckDemo.setProcessingStartedAt(LocalDateTime.now(clock).minusMinutes(10));
+                Notification stuckSms = buildTestNotif(client, ev, NotificationChannel.SMS, NotificationMode.REAL, NotificationStatus.PROCESSING, "stuck-sms");
+                stuckSms.setProcessingStartedAt(LocalDateTime.now(clock).minusMinutes(10));
+                notificationRepository.save(pendingDemo);
+                notificationRepository.save(pendingSms);
+                notificationRepository.save(stuckDemo);
+                notificationRepository.save(stuckSms);
+
+                assertThat(notificationRepository.recoverStuckProcessing(LocalDateTime.now(clock).minusMinutes(3), LocalDateTime.now(clock))).isZero();
+                List<Long> claimed = notificationRepository.claimDueNotificationIds(LocalDateTime.now(clock), 25);
+                assertThat(claimed).containsExactly(created.getId());
+                assertThat(notificationRepository.findById(pendingDemo.getId()).getStatus()).isEqualTo(NotificationStatus.PENDING);
+                assertThat(notificationRepository.findById(pendingSms.getId()).getStatus()).isEqualTo(NotificationStatus.PENDING);
+                assertThat(notificationRepository.findById(stuckDemo.getId()).getStatus()).isEqualTo(NotificationStatus.PROCESSING);
+                assertThat(notificationRepository.findById(stuckSms.getId()).getStatus()).isEqualTo(NotificationStatus.PROCESSING);
+            });
+        } finally {
+            if (prevEmailProvider == null) System.clearProperty("evently.email.provider");
+            else System.setProperty("evently.email.provider", prevEmailProvider);
+        }
+    }
+
+    private Notification buildTestNotif(User user, Event ev, NotificationChannel channel, NotificationMode mode, NotificationStatus status, String keySuffix) {
+        Notification n = new Notification();
+        n.setUser(user);
+        n.setEvent(ev);
+        n.setType(NotificationType.BOOKING_CONFIRMED);
+        n.setChannel(channel);
+        n.setRecipient(channel == NotificationChannel.EMAIL ? user.getEmail() : "+212612345678");
+        n.setSubject("Sujet " + keySuffix);
+        n.setTextContent("Contenu " + keySuffix);
+        n.setInitialMode(mode);
+        n.setMode(mode);
+        n.setStatus(status);
+        n.setCreatedAt(LocalDateTime.now(clock));
+        n.setIdempotencyKey("prod-test-" + keySuffix + "-" + UUID.randomUUID());
+        return n;
+    }
 }

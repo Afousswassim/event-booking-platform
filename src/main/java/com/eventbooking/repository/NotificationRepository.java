@@ -139,18 +139,23 @@ public class NotificationRepository {
     }
 
     public List<Long> claimDueNotificationIds(LocalDateTime now, int limit) {
-        List<Notification> due = em.createQuery(
-                "SELECT n FROM Notification n WHERE "
-                        + "(n.status = :pending OR (n.status = :failed AND n.nextRetryAt <= :now "
-                        + "AND n.attempts < n.maxAttempts)) "
-                        + "ORDER BY n.createdAt ASC, n.id ASC",
-                Notification.class)
+        boolean brevoProduction = isBrevoProduction();
+        String jpql = "SELECT n FROM Notification n WHERE "
+                + "(n.status = :pending OR (n.status = :failed AND n.nextRetryAt <= :now "
+                + "AND n.attempts < n.maxAttempts)) "
+                + (brevoProduction ? "AND n.channel = :emailChannel AND n.initialMode = :realMode " : "")
+                + "ORDER BY n.createdAt ASC, n.id ASC";
+        TypedQuery<Notification> query = em.createQuery(jpql, Notification.class)
                 .setParameter("pending", NotificationStatus.PENDING)
                 .setParameter("failed", NotificationStatus.FAILED)
                 .setParameter("now", now)
                 .setMaxResults(limit)
-                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .getResultList();
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE);
+        if (brevoProduction) {
+            query.setParameter("emailChannel", NotificationChannel.EMAIL)
+                    .setParameter("realMode", NotificationMode.REAL);
+        }
+        List<Notification> due = query.getResultList();
         List<Long> ids = new ArrayList<>(due.size());
         for (Notification n : due) {
             n.setStatus(NotificationStatus.PROCESSING);
@@ -165,14 +170,19 @@ public class NotificationRepository {
      * Récupère les notifications bloquées en état PROCESSING après un redémarrage ou crash serveur.
      */
     public int recoverStuckProcessing(LocalDateTime staleBefore, LocalDateTime now) {
-        List<Notification> stuck = em.createQuery(
-                "SELECT n FROM Notification n WHERE n.status = :processing "
-                        + "AND (n.processingStartedAt IS NULL OR n.processingStartedAt <= :staleBefore)",
-                Notification.class)
+        boolean brevoProduction = isBrevoProduction();
+        String jpql = "SELECT n FROM Notification n WHERE n.status = :processing "
+                + "AND (n.processingStartedAt IS NULL OR n.processingStartedAt <= :staleBefore)"
+                + (brevoProduction ? " AND n.channel = :emailChannel AND n.initialMode = :realMode" : "");
+        TypedQuery<Notification> query = em.createQuery(jpql, Notification.class)
                 .setParameter("processing", NotificationStatus.PROCESSING)
                 .setParameter("staleBefore", staleBefore)
-                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .getResultList();
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE);
+        if (brevoProduction) {
+            query.setParameter("emailChannel", NotificationChannel.EMAIL)
+                    .setParameter("realMode", NotificationMode.REAL);
+        }
+        List<Notification> stuck = query.getResultList();
         int count = 0;
         for (Notification n : stuck) {
             if (n.getAttempts() < n.getMaxAttempts()) {
@@ -189,6 +199,14 @@ public class NotificationRepository {
             count++;
         }
         return count;
+    }
+
+    private static boolean isBrevoProduction() {
+        String raw = System.getProperty("evently.email.provider");
+        if (raw == null || raw.isBlank()) {
+            raw = System.getenv("EMAIL_PROVIDER");
+        }
+        return raw != null && "BREVO".equalsIgnoreCase(raw.strip());
     }
 
     /**
@@ -267,12 +285,66 @@ public class NotificationRepository {
         return q.setMaxResults(300).getResultList();
     }
 
+    public List<Notification> searchAdminProduction(String query, NotificationType type,
+                                                    NotificationStatus status, Long eventId,
+                                                    LocalDate dateFrom, LocalDate dateTo) {
+        if (status == NotificationStatus.SIMULATED) {
+            return List.of();
+        }
+        String needle = query == null ? "" : query.strip().toLowerCase(java.util.Locale.ROOT);
+        StringBuilder jpql = new StringBuilder(
+                "SELECT n FROM Notification n LEFT JOIN n.event e "
+                        + "WHERE n.channel = :emailChannel "
+                        + "AND n.status <> :simulatedStatus "
+                        + "AND n.initialMode = :realMode");
+        if (type != null) jpql.append(" AND n.type = :type");
+        if (status != null) jpql.append(" AND n.status = :status");
+        if (eventId != null) jpql.append(" AND n.event.id = :eventId");
+        if (dateFrom != null) jpql.append(" AND n.createdAt >= :fromDate");
+        if (dateTo != null) jpql.append(" AND n.createdAt < :toDate");
+        if (!needle.isEmpty()) {
+            jpql.append("""
+                     AND (CONCAT('notif-', CAST(n.id AS String)) LIKE :needle ESCAPE '!'
+                          OR CAST(n.id AS String) = :idText
+                          OR LOWER(n.referenceCode) LIKE :needle ESCAPE '!'
+                          OR LOWER(n.recipient) LIKE :needle ESCAPE '!'
+                          OR LOWER(n.recipientName) LIKE :needle ESCAPE '!'
+                          OR LOWER(n.subject) LIKE :needle ESCAPE '!'
+                          OR LOWER(e.titre) LIKE :needle ESCAPE '!')
+                    """);
+        }
+        jpql.append(" ORDER BY n.createdAt DESC, n.id DESC");
+
+        TypedQuery<Notification> q = em.createQuery(jpql.toString(), Notification.class)
+                .setHint("jakarta.persistence.loadgraph", detailGraph())
+                .setParameter("emailChannel", NotificationChannel.EMAIL)
+                .setParameter("simulatedStatus", NotificationStatus.SIMULATED)
+                .setParameter("realMode", NotificationMode.REAL);
+        if (type != null) q.setParameter("type", type);
+        if (status != null) q.setParameter("status", status);
+        if (eventId != null) q.setParameter("eventId", eventId);
+        if (dateFrom != null) q.setParameter("fromDate", dateFrom.atStartOfDay());
+        if (dateTo != null) q.setParameter("toDate", dateTo.plusDays(1).atStartOfDay());
+
+        if (!needle.isEmpty()) {
+            q.setParameter("idText", needle);
+            q.setParameter("needle", "%" + needle.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
+        }
+        return q.setMaxResults(300).getResultList();
+    }
+
     public List<Notification> findByUser(long userId) {
         return em.createQuery(
                 "SELECT n FROM Notification n WHERE n.user.id = :userId "
+                        + "AND n.channel = :emailChannel "
+                        + "AND n.status <> :simulatedStatus "
+                        + "AND n.initialMode = :realMode "
                         + "ORDER BY n.createdAt DESC, n.id DESC",
                 Notification.class)
                 .setParameter("userId", userId)
+                .setParameter("emailChannel", NotificationChannel.EMAIL)
+                .setParameter("simulatedStatus", NotificationStatus.SIMULATED)
+                .setParameter("realMode", NotificationMode.REAL)
                 .setHint("jakarta.persistence.loadgraph", detailGraph())
                 .setMaxResults(200)
                 .getResultList();
@@ -281,14 +353,35 @@ public class NotificationRepository {
     public long countUnreadByUser(long userId) {
         Long cnt = em.createQuery(
                 "SELECT COUNT(n) FROM Notification n WHERE n.user.id = :userId AND n.readAt IS NULL "
-                        + "AND n.status IN (:sim, :sent, :deliv)",
+                        + "AND n.channel = :emailChannel "
+                        + "AND n.initialMode = :realMode "
+                        + "AND n.status IN (:sent, :deliv)",
                 Long.class)
                 .setParameter("userId", userId)
-                .setParameter("sim", NotificationStatus.SIMULATED)
+                .setParameter("emailChannel", NotificationChannel.EMAIL)
+                .setParameter("realMode", NotificationMode.REAL)
                 .setParameter("sent", NotificationStatus.SENT)
                 .setParameter("deliv", NotificationStatus.DELIVERED)
                 .getSingleResult();
         return cnt != null ? cnt : 0L;
+    }
+
+    public Map<NotificationStatus, Long> countByStatusProduction() {
+        var rows = em.createQuery(
+                "SELECT n.status, COUNT(n) FROM Notification n "
+                        + "WHERE n.channel = :emailChannel "
+                        + "AND n.status <> :simulatedStatus "
+                        + "AND n.initialMode = :realMode "
+                        + "GROUP BY n.status",
+                Object[].class)
+                .setParameter("emailChannel", NotificationChannel.EMAIL)
+                .setParameter("simulatedStatus", NotificationStatus.SIMULATED)
+                .setParameter("realMode", NotificationMode.REAL)
+                .getResultList();
+        Map<NotificationStatus, Long> map = new EnumMap<>(NotificationStatus.class);
+        for (NotificationStatus s : NotificationStatus.values()) map.put(s, 0L);
+        for (Object[] r : rows) map.put((NotificationStatus) r[0], (Long) r[1]);
+        return map;
     }
 
     public Map<NotificationStatus, Long> countByStatus() {

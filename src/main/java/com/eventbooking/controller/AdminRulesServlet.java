@@ -221,7 +221,7 @@ public class AdminRulesServlet extends HttpServlet {
                 ? parseBoolean(request.getParameter("notificationsEnabled"))
                 : true;
         boolean emailNotificationsEnabled = parseBoolean(request.getParameter("emailNotificationsEnabled"));
-        boolean smsNotificationsEnabled = parseBoolean(request.getParameter("smsNotificationsEnabled"));
+        boolean smsNotificationsEnabled = false;
         boolean bookingConfirmationNotifEnabled = notificationsSectionPresent
                 ? parseBoolean(request.getParameter("bookingConfirmationNotifEnabled"))
                 : true;

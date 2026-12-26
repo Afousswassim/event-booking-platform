@@ -113,9 +113,19 @@
     color: var(--color-midnight);
 }
 
-.client-notif-badge--simulated {
+.client-notif-badge--pending {
     background: #fff4d6;
     color: #8c6212;
+}
+
+.client-notif-badge--failed {
+    background: #fde8e4;
+    color: #993824;
+}
+
+.client-notif-badge--neutral {
+    background: #f3f1f8;
+    color: var(--client-muted);
 }
 
 .client-notif-badge--sent {

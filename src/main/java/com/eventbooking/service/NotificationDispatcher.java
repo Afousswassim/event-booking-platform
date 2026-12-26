@@ -150,7 +150,7 @@ public class NotificationDispatcher {
                     n.getId(), targetStatus, n.getMode(), null, msg, false, null, currentTime);
         }
 
-        NotificationMode initialMode = n.getInitialMode() != null ? n.getInitialMode() : NotificationMode.DEMO;
+        NotificationMode initialMode = n.getInitialMode() != null ? n.getInitialMode() : NotificationMode.REAL;
         NotificationMode globalMode = resolveGlobalMode(n);
 
         // Politique stricte DEMO vs REAL :
@@ -208,7 +208,9 @@ public class NotificationDispatcher {
     }
 
     private String checkPreSendValidity(Notification n, LocalDateTime currentTime) {
-        if (n.getChannel() == NotificationChannel.SMS && !providerConfig.isSmsChannelEnabled()) {
+        String providerRaw = providerConfig.getEmailProviderRaw();
+        boolean brevoProduction = providerRaw != null && "BREVO".equalsIgnoreCase(providerRaw.strip());
+        if (n.getChannel() == NotificationChannel.SMS && (brevoProduction || !providerConfig.isSmsChannelEnabled())) {
             return "SKIP:Canal SMS désactivé dans la configuration serveur.";
         }
         if (n.getType() == NotificationType.EVENT_REMINDER) {
@@ -243,13 +245,17 @@ public class NotificationDispatcher {
     }
 
     private NotificationMode resolveGlobalMode(Notification n) {
+        String providerRaw = providerConfig.getEmailProviderRaw();
+        if (providerRaw != null && "BREVO".equalsIgnoreCase(providerRaw.strip())) {
+            return NotificationMode.REAL;
+        }
         if (notificationRepository != null) {
             NotificationSettings settings = notificationRepository.findSettings();
             if (settings != null && settings.getMode() != null) {
                 return settings.getMode();
             }
         }
-        return n.getMode() != null ? n.getMode() : NotificationMode.DEMO;
+        return n.getMode() != null ? n.getMode() : NotificationMode.REAL;
     }
 
     EmailProvider resolveRealEmailProvider() {

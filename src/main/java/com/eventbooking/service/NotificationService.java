@@ -90,9 +90,14 @@ public class NotificationService {
     }
 
     @Transactional
+    public NotificationSettings updateSettings(String baseUrl, int maxRetryAttempts) {
+        return updateSettings(NotificationMode.REAL, baseUrl, maxRetryAttempts);
+    }
+
+    @Transactional
     public NotificationSettings updateSettings(NotificationMode mode, String baseUrl, int maxRetryAttempts) {
         if (mode == null) {
-            throw new IllegalArgumentException("Sélectionnez un mode valide (DEMO ou REAL).");
+            throw new IllegalArgumentException("Sélectionnez un mode valide.");
         }
         if (maxRetryAttempts < 1 || maxRetryAttempts > 10) {
             throw new IllegalArgumentException("Le nombre maximal de tentatives doit être compris entre 1 et 10.");
@@ -488,8 +493,34 @@ public class NotificationService {
         return notificationRepository.searchAdmin(query, channel, type, status, eventId, dateFrom, dateTo, demoOnly);
     }
 
+    public List<Notification> searchAdminProductionNotifications(String query, NotificationType type,
+                                                                 NotificationStatus status, Long eventId,
+                                                                 LocalDate dateFrom, LocalDate dateTo) {
+        return notificationRepository.searchAdminProduction(query, type, status, eventId, dateFrom, dateTo);
+    }
+
     public Notification getById(Long id) {
         return notificationRepository.findByIdWithDetails(id);
+    }
+
+    public static boolean isVisibleProductionEmail(Notification n) {
+        return n != null
+                && n.getChannel() == NotificationChannel.EMAIL
+                && n.getStatus() != NotificationStatus.SIMULATED
+                && n.getInitialMode() == NotificationMode.REAL;
+    }
+
+    public NotificationKpi getProductionKpiSummary() {
+        var byStatus = notificationRepository.countByStatusProduction();
+        long pending = byStatus.getOrDefault(NotificationStatus.PENDING, 0L)
+                + byStatus.getOrDefault(NotificationStatus.PROCESSING, 0L);
+        long realSent = byStatus.getOrDefault(NotificationStatus.SENT, 0L)
+                + byStatus.getOrDefault(NotificationStatus.DELIVERED, 0L);
+        long failed = byStatus.getOrDefault(NotificationStatus.FAILED, 0L);
+        long skippedOrCancelled = byStatus.getOrDefault(NotificationStatus.SKIPPED, 0L)
+                + byStatus.getOrDefault(NotificationStatus.CANCELLED, 0L);
+        long totalEmails = pending + realSent + failed + skippedOrCancelled;
+        return new NotificationKpi(pending, realSent, 0L, failed, skippedOrCancelled, totalEmails, 0L);
     }
 
     public NotificationKpi getKpiSummary() {
@@ -567,7 +598,7 @@ public class NotificationService {
     @Transactional
     public Notification markClientNotificationRead(long clientId, Long notificationId) {
         Notification owned = notificationRepository.findByIdForUser(notificationId, clientId);
-        if (owned == null) {
+        if (!isVisibleProductionEmail(owned)) {
             throw new IllegalArgumentException("Notification introuvable pour votre compte.");
         }
         if (owned.getReadAt() == null) {
@@ -646,7 +677,7 @@ public class NotificationService {
             }
         }
 
-        if (attemptSms && providerConfig.isSmsChannelEnabled() && rules.smsNotificationsEnabled()) {
+        if (attemptSms && !isBrevoProductionForced() && providerConfig.isSmsChannelEnabled() && rules.smsNotificationsEnabled()) {
             String key = truncate(baseKey + ":SMS", 160);
             if (!notificationRepository.existsByIdempotencyKey(key)) {
                 String e164 = PhoneUtils.normalizeToE164(phoneRecipient);
@@ -706,7 +737,9 @@ public class NotificationService {
         n.setSubject(subject);
         n.setTextContent(textContent);
         n.setHtmlContent(htmlContent);
-        NotificationMode resolvedMode = settings.getMode() != null ? settings.getMode() : NotificationMode.DEMO;
+        NotificationMode resolvedMode = isBrevoProductionForced()
+                ? NotificationMode.REAL
+                : (settings.getMode() != null ? settings.getMode() : NotificationMode.REAL);
         n.setInitialMode(resolvedMode);
         n.setMode(resolvedMode);
         n.setStatus(status);
@@ -717,6 +750,11 @@ public class NotificationService {
         n.setLastError(skipError);
         n.setCreatedAt(currentTime);
         return n;
+    }
+
+    private boolean isBrevoProductionForced() {
+        String raw = providerConfig.getEmailProviderRaw();
+        return raw != null && "BREVO".equalsIgnoreCase(raw.strip());
     }
 
     private void emitQueuedEvent(List<Long> ids) {

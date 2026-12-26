@@ -5,7 +5,6 @@ import com.eventbooking.service.EventService;
 import com.eventbooking.service.NotificationService;
 import com.eventbooking.service.NotificationService.CycleReport;
 import com.eventbooking.service.NotificationService.NotificationKpi;
-import com.eventbooking.service.PhoneUtils;
 import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -19,16 +18,25 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
- * Contrôleur administratif pour le suivi des notifications, la boîte de démonstration locale
- * et les paramètres techniques DEMO / REAL (/admin/notifications).
+ * Contrôleur administratif pour le suivi des notifications e-mail réelles (Brevo)
+ * et leurs paramètres techniques (/admin/notifications).
  */
 @WebServlet({"/admin/notifications", "/admin/notifications/*"})
 public class AdminNotificationServlet extends HttpServlet {
 
     private static final String LIST_VIEW = "/WEB-INF/views/admin/notifications.jsp";
-    private static final String DEMO_VIEW = "/WEB-INF/views/admin/notification-demo.jsp";
     private static final String SETTINGS_VIEW = "/WEB-INF/views/admin/notification-settings.jsp";
     private static final String DETAIL_VIEW = "/WEB-INF/views/admin/notification-detail.jsp";
+
+    private static final List<NotificationStatus> PRODUCTION_STATUSES = List.of(
+            NotificationStatus.PENDING,
+            NotificationStatus.PROCESSING,
+            NotificationStatus.SENT,
+            NotificationStatus.DELIVERED,
+            NotificationStatus.FAILED,
+            NotificationStatus.SKIPPED,
+            NotificationStatus.CANCELLED
+    );
 
     @Inject
     private NotificationService notificationService;
@@ -43,11 +51,11 @@ public class AdminNotificationServlet extends HttpServlet {
         String path = request.getPathInfo();
 
         if (path == null || "/".equals(path)) {
-            showList(request, response, false);
+            showList(request, response);
             return;
         }
         if ("/demo".equals(path)) {
-            showList(request, response, true);
+            AdminWebHelper.seeOther(request, response, "/admin/notifications");
             return;
         }
         if ("/settings".equals(path)) {
@@ -79,54 +87,51 @@ public class AdminNotificationServlet extends HttpServlet {
         }
     }
 
-    private void showList(HttpServletRequest request, HttpServletResponse response, boolean demoOnly)
+    private void showList(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String query = AdminWebHelper.trimToNull(request.getParameter("q"));
-        NotificationChannel channel = parseChannel(request.getParameter("channel"));
         NotificationType type = parseType(request.getParameter("type"));
-        NotificationStatus status = demoOnly ? NotificationStatus.SIMULATED : parseStatus(request.getParameter("status"));
+        NotificationStatus status = parseStatus(request.getParameter("status"));
+        if (status == NotificationStatus.SIMULATED) {
+            status = null;
+        }
         Long eventId = AdminWebHelper.positiveId(request.getParameter("eventId"));
         LocalDate dateFrom = parseDate(request.getParameter("dateFrom"));
         LocalDate dateTo = parseDate(request.getParameter("dateTo"));
 
-        List<Notification> rows = notificationService.searchAdminNotifications(
-                query, channel, type, status, eventId, dateFrom, dateTo, demoOnly);
-        NotificationKpi kpi = notificationService.getKpiSummary();
+        List<Notification> rows = notificationService.searchAdminProductionNotifications(
+                query, type, status, eventId, dateFrom, dateTo);
+        NotificationKpi kpi = notificationService.getProductionKpiSummary();
         NotificationSettings settings = notificationService.getSettings();
 
         request.setAttribute("notifications", rows.stream().map(AdminNotificationServlet::toRow).toList());
         request.setAttribute("kpi", kpi);
         request.setAttribute("settings", settings);
-        request.setAttribute("activeModeLabel", AdminWebHelper.notificationModeLabel(settings.getMode()));
         request.setAttribute("events", eventService.getAllEvents());
-        request.setAttribute("channels", NotificationChannel.values());
         request.setAttribute("types", NotificationType.values());
-        request.setAttribute("statuses", NotificationStatus.values());
+        request.setAttribute("statuses", PRODUCTION_STATUSES);
         request.setAttribute("query", query != null ? query : "");
-        request.setAttribute("selectedChannel", channel != null ? channel.name() : "");
         request.setAttribute("selectedType", type != null ? type.name() : "");
         request.setAttribute("selectedStatus", status != null ? status.name() : "");
         request.setAttribute("selectedEventId", eventId);
         request.setAttribute("dateFrom", dateFrom != null ? dateFrom.toString() : "");
         request.setAttribute("dateTo", dateTo != null ? dateTo.toString() : "");
-        request.getRequestDispatcher(demoOnly ? DEMO_VIEW : LIST_VIEW).forward(request, response);
+        request.getRequestDispatcher(LIST_VIEW).forward(request, response);
     }
 
     private void showSettings(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         NotificationSettings settings = notificationService.getSettings();
         request.setAttribute("settings", settings);
-        request.setAttribute("activeModeLabel", AdminWebHelper.notificationModeLabel(settings.getMode()));
-        request.setAttribute("modes", NotificationMode.values());
         request.setAttribute("providerSummary", notificationService.getProviderConfigSummary());
-        request.setAttribute("kpi", notificationService.getKpiSummary());
+        request.setAttribute("kpi", notificationService.getProductionKpiSummary());
         request.getRequestDispatcher(SETTINGS_VIEW).forward(request, response);
     }
 
     private void showDetail(HttpServletRequest request, HttpServletResponse response, Long id)
             throws ServletException, IOException {
         Notification n = notificationService.getById(id);
-        if (n == null) {
+        if (!NotificationService.isVisibleProductionEmail(n)) {
             AdminWebHelper.forwardNotFound(request, response);
             return;
         }
@@ -138,8 +143,7 @@ public class AdminNotificationServlet extends HttpServlet {
                 n.getStatus() == NotificationStatus.FAILED || n.getStatus() == NotificationStatus.PENDING);
         request.setAttribute("needsConfirmResend",
                 n.getStatus() == NotificationStatus.SENT
-                        || n.getStatus() == NotificationStatus.DELIVERED
-                        || n.getStatus() == NotificationStatus.SIMULATED);
+                        || n.getStatus() == NotificationStatus.DELIVERED);
         request.setAttribute("canCancel",
                 n.getStatus() == NotificationStatus.PENDING || n.getStatus() == NotificationStatus.FAILED);
         request.getRequestDispatcher(DETAIL_VIEW).forward(request, response);
@@ -147,12 +151,10 @@ public class AdminNotificationServlet extends HttpServlet {
 
     private void handleUpdateSettings(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
-            NotificationMode mode = NotificationMode.valueOf(request.getParameter("mode"));
             String baseUrl = request.getParameter("baseUrl");
             int maxRetries = Integer.parseInt(request.getParameter("maxRetryAttempts").trim());
-            notificationService.updateSettings(mode, baseUrl, maxRetries);
-            AdminWebHelper.flashSuccess(request,
-                    "Paramètres techniques enregistrés : mode actif = " + AdminWebHelper.notificationModeLabel(mode) + ".");
+            notificationService.updateSettings(NotificationMode.REAL, baseUrl, maxRetries);
+            AdminWebHelper.flashSuccess(request, "Configuration e-mail Brevo enregistrée.");
         } catch (IllegalArgumentException failure) {
             AdminWebHelper.flashError(request, failure.getMessage());
         } catch (Exception failure) {
@@ -177,6 +179,11 @@ public class AdminNotificationServlet extends HttpServlet {
             AdminWebHelper.forwardNotFound(request, response);
             return;
         }
+        Notification existing = notificationService.getById(id);
+        if (!NotificationService.isVisibleProductionEmail(existing)) {
+            AdminWebHelper.forwardNotFound(request, response);
+            return;
+        }
         try {
             boolean confirmResend = "yes".equals(request.getParameter("confirmResend"));
             notificationService.retryNotification(id, confirmResend);
@@ -190,6 +197,11 @@ public class AdminNotificationServlet extends HttpServlet {
     private void handleCancel(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Long id = AdminWebHelper.positiveId(request.getParameter("id"));
         if (id == null) {
+            AdminWebHelper.forwardNotFound(request, response);
+            return;
+        }
+        Notification existing = notificationService.getById(id);
+        if (!NotificationService.isVisibleProductionEmail(existing)) {
             AdminWebHelper.forwardNotFound(request, response);
             return;
         }
@@ -209,14 +221,8 @@ public class AdminNotificationServlet extends HttpServlet {
                 n.getId() != null ? n.getId() : 0L,
                 n.getType().name(),
                 AdminWebHelper.notificationTypeLabel(n.getType()),
-                n.getChannel().name(),
-                AdminWebHelper.notificationChannelLabel(n.getChannel()),
                 n.getStatus().name(),
                 AdminWebHelper.notificationStatusLabel(n.getStatus()),
-                n.getInitialMode().name(),
-                AdminWebHelper.notificationModeLabel(n.getInitialMode()),
-                n.getMode().name(),
-                AdminWebHelper.notificationModeLabel(n.getMode()),
                 n.getRecipient() != null ? n.getRecipient() : "Non renseigné",
                 n.getRecipientName() != null ? n.getRecipientName() : "",
                 n.getSubject() != null ? n.getSubject() : "",
@@ -235,15 +241,8 @@ public class AdminNotificationServlet extends HttpServlet {
                 n.getNextRetryAt() != null ? AdminWebHelper.formatDateTime(n.getNextRetryAt()) : "",
                 n.getLastError() != null ? n.getLastError() : "",
                 n.getProviderMessageId() != null ? n.getProviderMessageId() : "",
-                text.length(),
-                n.getChannel() == NotificationChannel.SMS ? PhoneUtils.estimateSmsSegments(text) : 0
+                text.length()
         );
-    }
-
-    private static NotificationChannel parseChannel(String raw) {
-        String s = AdminWebHelper.trimToNull(raw);
-        if (s == null) return null;
-        try { return NotificationChannel.valueOf(s); } catch (IllegalArgumentException ignored) { return null; }
     }
 
     private static NotificationType parseType(String raw) {
@@ -268,14 +267,8 @@ public class AdminNotificationServlet extends HttpServlet {
             long id,
             String typeCode,
             String typeLabel,
-            String channelCode,
-            String channelLabel,
             String statusCode,
             String statusLabel,
-            String initialModeCode,
-            String initialModeLabel,
-            String modeCode,
-            String modeLabel,
             String recipient,
             String recipientName,
             String subject,
@@ -294,20 +287,13 @@ public class AdminNotificationServlet extends HttpServlet {
             String nextRetryAt,
             String lastError,
             String providerMessageId,
-            int charCount,
-            int smsSegments
+            int charCount
     ) {
         public long getId() { return id; }
         public String getTypeCode() { return typeCode; }
         public String getTypeLabel() { return typeLabel; }
-        public String getChannelCode() { return channelCode; }
-        public String getChannelLabel() { return channelLabel; }
         public String getStatusCode() { return statusCode; }
         public String getStatusLabel() { return statusLabel; }
-        public String getInitialModeCode() { return initialModeCode; }
-        public String getInitialModeLabel() { return initialModeLabel; }
-        public String getModeCode() { return modeCode; }
-        public String getModeLabel() { return modeLabel; }
         public String getRecipient() { return recipient; }
         public String getRecipientName() { return recipientName; }
         public String getSubject() { return subject; }
@@ -327,6 +313,5 @@ public class AdminNotificationServlet extends HttpServlet {
         public String getLastError() { return lastError; }
         public String getProviderMessageId() { return providerMessageId; }
         public int getCharCount() { return charCount; }
-        public int getSmsSegments() { return smsSegments; }
     }
 }

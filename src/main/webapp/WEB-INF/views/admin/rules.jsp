@@ -203,7 +203,7 @@
                                     <div class="admin-rule-group" id="global-notifications">
                                         <h3>Notifications</h3>
                                         <input type="hidden" name="notificationsSectionPresent" value="1">
-                                        <p class="admin-panel-subtitle">Contrôle l’activation métier des canaux et des types de messages. Le mode technique (DEMO / REAL) se règle dans <a class="client-link" href="${ctx}/admin/notifications/settings">Notifications → Paramètres</a>.</p>
+                                        <p class="admin-panel-subtitle">Contrôle l’activation métier des notifications e-mail et des types de messages. La configuration technique Brevo se règle dans <a class="client-link" href="${ctx}/admin/notifications/settings">Notifications → Configuration e-mail</a>.</p>
                                         <label class="admin-check" for="global-notif-enabled">
                                             <input id="global-notif-enabled" type="checkbox" name="notificationsEnabled" value="true"
                                                    ${globalRules.notificationsEnabled ? 'checked' : ''}>
@@ -215,19 +215,6 @@
                                                        ${globalRules.emailNotificationsEnabled ? 'checked' : ''}>
                                                 <span>Activer les e-mails</span>
                                             </label>
-                                            <c:choose>
-                                                <c:when test="${smsChannelEnabled}">
-                                            <label class="admin-check" for="global-sms-enabled">
-                                                <input id="global-sms-enabled" type="checkbox" name="smsNotificationsEnabled" value="true"
-                                                       ${globalRules.smsNotificationsEnabled ? 'checked' : ''}>
-                                                <span>Activer les SMS</span>
-                                            </label>
-                                                </c:when>
-                                                <c:otherwise>
-                                                    <c:if test="${globalRules.smsNotificationsEnabled}"><input type="hidden" name="smsNotificationsEnabled" value="true"></c:if>
-                                                    <p class="admin-field-hint">Envoi SMS désactivé par la configuration serveur.</p>
-                                                </c:otherwise>
-                                            </c:choose>
                                             <label class="admin-check" for="global-booking-notif">
                                                 <input id="global-booking-notif" type="checkbox" name="bookingConfirmationNotifEnabled" value="true"
                                                        ${globalRules.bookingConfirmationNotifEnabled ? 'checked' : ''}>
@@ -492,19 +479,6 @@
                                                                ${selectedRules.emailNotificationsEnabled ? 'checked' : ''}>
                                                         <span>E-mails activés</span>
                                                     </label>
-                                                    <c:choose>
-                                                        <c:when test="${smsChannelEnabled}">
-                                                    <label class="admin-check" for="ev-sms-enabled">
-                                                        <input id="ev-sms-enabled" type="checkbox" name="smsNotificationsEnabled" value="true"
-                                                               ${selectedRules.smsNotificationsEnabled ? 'checked' : ''}>
-                                                        <span>SMS activés</span>
-                                                    </label>
-                                                        </c:when>
-                                                        <c:otherwise>
-                                                            <c:if test="${selectedRules.smsNotificationsEnabled}"><input type="hidden" name="smsNotificationsEnabled" value="true"></c:if>
-                                                            <p class="admin-field-hint">Envoi SMS désactivé par la configuration serveur.</p>
-                                                        </c:otherwise>
-                                                    </c:choose>
                                                     <label class="admin-check" for="ev-booking-notif">
                                                         <input id="ev-booking-notif" type="checkbox" name="bookingConfirmationNotifEnabled" value="true"
                                                                ${selectedRules.bookingConfirmationNotifEnabled ? 'checked' : ''}>
@@ -651,8 +625,8 @@
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            <span class="admin-badge ${ev.notificationsEnabled and (ev.emailNotificationsEnabled or ev.smsNotificationsEnabled) ? 'admin-badge--CONFIRMEE' : 'admin-badge--BROUILLON'}">
-                                                                ${ev.notificationsEnabled ? (ev.emailNotificationsEnabled and ev.smsNotificationsEnabled ? 'Email + SMS' : (ev.emailNotificationsEnabled ? 'Email seul' : (ev.smsNotificationsEnabled ? 'SMS seul' : 'Canaux off'))) : 'Coupées'}
+                                                            <span class="admin-badge ${ev.notificationsEnabled and ev.emailNotificationsEnabled ? 'admin-badge--CONFIRMEE' : 'admin-badge--BROUILLON'}">
+                                                                ${ev.notificationsEnabled ? (ev.emailNotificationsEnabled ? 'E-mail actif' : 'E-mail coupé') : 'Coupées'}
                                                             </span>
                                                             <span class="admin-cell-sub">
                                                                 ${ev.remindersEnabled ? 'Rappel ' : 'Sans rappel'}<c:if test="${ev.remindersEnabled}">-${ev.reminderHoursBefore}h</c:if>

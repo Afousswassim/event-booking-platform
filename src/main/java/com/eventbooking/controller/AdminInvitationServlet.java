@@ -154,16 +154,13 @@ public class AdminInvitationServlet extends HttpServlet {
             EffectiveBookingRules invRules = rulesService().getEffectiveRules(invitation.getEvent().getId());
             RenderedMessage preview = notificationService.previewInvitation(invitation, null);
             request.setAttribute("notifRules", invRules);
-            request.setAttribute("notifModeLabel", AdminWebHelper.notificationModeLabel(notificationService.getSettings().getMode()));
             request.setAttribute("previewEmailSubject", preview.subject());
             request.setAttribute("previewEmailText", preview.textContent());
-            request.setAttribute("previewSmsText", preview.smsContent());
             request.setAttribute("canSendInvitationNotif",
                     invitation.getComputedStatus(now) == InvitationStatus.ACTIVE
                             && invRules.notificationsEnabled()
                             && invRules.invitationNotifEnabled()
-                            && (invRules.emailNotificationsEnabled()
-                            || (notificationService.getProviderConfiguration().isSmsChannelEnabled() && invRules.smsNotificationsEnabled())));
+                            && invRules.emailNotificationsEnabled());
         }
         request.getRequestDispatcher(DETAIL_VIEW).forward(request, response);
     }
@@ -247,21 +244,13 @@ public class AdminInvitationServlet extends HttpServlet {
             if (!"yes".equals(request.getParameter("confirmed"))) {
                 throw new IllegalArgumentException("Cochez la confirmation d’envoi avant de continuer.");
             }
-            String channelChoice = AdminWebHelper.trimToNull(request.getParameter("sendChannel"));
-            if (channelChoice == null) channelChoice = "EMAIL";
-            boolean sendEmail = "EMAIL".equals(channelChoice) || "BOTH".equals(channelChoice);
-            boolean sendSms = "SMS".equals(channelChoice) || "BOTH".equals(channelChoice);
             String email = request.getParameter("recipientEmail");
-            String phone = request.getParameter("recipientPhone");
             String note = AdminWebHelper.trimToNull(request.getParameter("customNote"));
 
             var queued = notificationService.sendInvitationNotifications(
-                    invitation, email, phone, sendEmail, sendSms, note);
-            var mode = notificationService.getSettings().getMode();
+                    invitation, email, null, true, false, note);
             AdminWebHelper.flashSuccess(request,
-                    queued.size() + " notification(s) d’invitation mise(s) en file ("
-                            + AdminWebHelper.notificationModeLabel(mode)
-                            + "). Aucune utilisation de l’invitation n’a été consommée.");
+                    queued.size() + " e-mail(s) d’invitation mis en file d’envoi via Brevo. Aucune utilisation de l’invitation n’a été consommée.");
         } catch (IllegalArgumentException | IllegalStateException failure) {
             AdminWebHelper.flashError(request, failure.getMessage());
         }

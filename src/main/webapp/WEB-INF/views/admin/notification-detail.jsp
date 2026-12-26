@@ -12,15 +12,12 @@
         <header class="admin-page-heading">
             <div class="admin-page-heading-inner">
                 <div>
-                    <p class="admin-page-kicker">Notification NOTIF-${notif.id} · <c:out value="${notif.channelLabel}" /> · <c:out value="${notif.modeCode}" /></p>
+                    <p class="admin-page-kicker">Notification NOTIF-${notif.id} · E-mail Brevo</p>
                     <h1><c:out value="${not empty notif.subject ? notif.subject : notif.typeLabel}" /></h1>
                     <p>Destinataire : <c:out value="${notif.recipient}" /> · <c:out value="${notif.referenceCode}" /></p>
                 </div>
                 <div class="action-row">
                     <a class="button client-secondary" href="${ctx}/admin/notifications">Toutes les notifications</a>
-                    <c:if test="${notif.statusCode eq 'SIMULATED'}">
-                        <a class="button button-primary" href="${ctx}/admin/notifications/demo">Boîte démo</a>
-                    </c:if>
                 </div>
             </div>
         </header>
@@ -38,15 +35,13 @@
 
                             <dl class="admin-meta-grid">
                                 <div><dt>Type</dt><dd><c:out value="${notif.typeLabel}" /></dd></div>
-                                <div><dt>Canal</dt><dd><c:out value="${notif.channelLabel}" /></dd></div>
-                                <div><dt>Mode initial</dt><dd><c:out value="${notif.initialModeLabel}" /></dd></div>
-                                <div><dt>Mode dernière tentative</dt><dd><c:out value="${notif.modeLabel}" /></dd></div>
+                                <div><dt>Canal</dt><dd>E-mail (Brevo)</dd></div>
                                 <div><dt>Destinataire</dt><dd><c:out value="${notif.recipient}" /> <c:if test="${not empty notif.recipientName}">(<c:out value="${notif.recipientName}" />)</c:if></dd></div>
                                 <div><dt>Créée le</dt><dd><c:out value="${notif.createdAt}" /></dd></div>
-                                <div><dt>Traitée le</dt><dd><c:out value="${not empty notif.sentAt ? notif.sentAt : '—'}" /></dd></div>
+                                <div><dt>Date d’envoi</dt><dd><c:out value="${not empty notif.sentAt ? notif.sentAt : '—'}" /></dd></div>
                                 <div><dt>Tentatives</dt><dd>${notif.attempts} / ${notif.maxAttempts}</dd></div>
                                 <div><dt>Prochaine tentative</dt><dd><c:out value="${not empty notif.nextRetryAt ? notif.nextRetryAt : '—'}" /></dd></div>
-                                <div><dt>ID fournisseur</dt><dd><code><c:out value="${not empty notif.providerMessageId ? notif.providerMessageId : '—'}" /></code></dd></div>
+                                <div><dt>ID message Brevo</dt><dd><code><c:out value="${not empty notif.providerMessageId ? notif.providerMessageId : '—'}" /></code></dd></div>
                                 <div>
                                     <dt>Éléments liés</dt>
                                     <dd>
@@ -60,7 +55,7 @@
 
                             <c:if test="${not empty notif.lastError}">
                                 <div class="admin-warn-box" style="margin-top:1rem;">
-                                    <strong>Dernière information technique / justification :</strong> <c:out value="${notif.lastError}" />
+                                    <strong>Dernière information technique :</strong> <c:out value="${notif.lastError}" />
                                 </div>
                             </c:if>
 
@@ -97,35 +92,18 @@
                         </section>
 
                         <section class="admin-panel" aria-labelledby="notif-content-title">
-                            <h2 id="notif-content-title">Contenu généré</h2>
-                            <c:choose>
-                                <c:when test="${notif.channelCode eq 'SMS'}">
-                                    <div class="notif-sms-phone">
-                                        <div class="notif-sms-header">
-                                            <span>Evently SMS</span>
-                                            <span><c:out value="${notif.recipient}" /></span>
-                                        </div>
-                                        <div class="notif-sms-bubble"><c:out value="${textContent}" /></div>
-                                        <div class="notif-sms-meta">
-                                            <span>${notif.charCount} caractère(s)</span>
-                                            <span>${notif.smsSegments} segment(s)</span>
-                                        </div>
-                                    </div>
-                                </c:when>
-                                <c:otherwise>
-                                    <div class="notif-demo-grid">
-                                        <div>
-                                            <h3>Aperçu HTML</h3>
-                                            <iframe class="notif-email-frame" sandbox="" title="Aperçu e-mail Evently"
-                                                    srcdoc="<c:out value='${htmlContent}' />"></iframe>
-                                        </div>
-                                        <div>
-                                            <h3>Version texte brut</h3>
-                                            <pre class="notif-pre"><c:out value="${textContent}" /></pre>
-                                        </div>
-                                    </div>
-                                </c:otherwise>
-                            </c:choose>
+                            <h2 id="notif-content-title">Contenu de l’e-mail</h2>
+                            <div class="notif-email-grid">
+                                <div>
+                                    <h3>Aperçu HTML</h3>
+                                    <iframe class="notif-email-frame" sandbox="" title="Aperçu e-mail Evently"
+                                            srcdoc="<c:out value='${htmlContent}' />"></iframe>
+                                </div>
+                                <div>
+                                    <h3>Version texte brut</h3>
+                                    <pre class="notif-pre"><c:out value="${textContent}" /></pre>
+                                </div>
+                            </div>
                         </section>
                     </div>
 <%@ include file="/WEB-INF/views/fragments/admin-layout-end.jspf" %>

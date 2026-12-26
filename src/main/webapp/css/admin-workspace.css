@@ -376,7 +376,7 @@
 .admin-workspace .admin-badge { padding: .2rem .52rem; font-size: .73rem; font-weight: 600; white-space: nowrap; }
 .admin-workspace :is(.admin-badge--PUBLIE,.admin-badge--CONFIRMEE,.admin-badge--VALIDE,.admin-badge--ACTIVE,.admin-badge--APPROVED,.admin-badge--PROCESSED_MANUALLY,.admin-badge--SENT,.admin-badge--DELIVERED) { background: #EAF8EE; color: #166534; }
 .admin-workspace :is(.admin-badge--ANNULE,.admin-badge--ANNULEE,.admin-badge--FAILED,.admin-badge--REJECTED,.admin-badge--REVOQUEE) { background: #FEEEEE; color: #991B1B; }
-.admin-workspace :is(.admin-badge--PENDING,.admin-badge--SIMULATED,.admin-badge--BROUILLON,.admin-badge--PRIORITY) { background: #FFF6E7; color: #92400E; }
+.admin-workspace :is(.admin-badge--PENDING,.admin-badge--BROUILLON,.admin-badge--PRIORITY) { background: #FFF6E7; color: #92400E; }
 .admin-workspace .admin-badge--VIP { background: var(--admin-tint); color: #4926A7; }
 .admin-workspace .admin-alert { padding: .68rem .85rem; border-radius: 8px; font-size: .85rem; font-weight: 500; }
 .admin-workspace .admin-alert-success { border-inline-start: 3px solid var(--admin-success); }

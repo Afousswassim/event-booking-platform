@@ -73,7 +73,7 @@ public class Notification implements Serializable {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
-    private NotificationMode mode = NotificationMode.DEMO;
+    private NotificationMode mode = NotificationMode.REAL;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -225,7 +225,7 @@ public class Notification implements Serializable {
     }
 
     public void setInitialMode(NotificationMode initialMode) {
-        this.initialMode = initialMode != null ? initialMode : NotificationMode.DEMO;
+        this.initialMode = initialMode != null ? initialMode : NotificationMode.REAL;
     }
 
     public NotificationMode getMode() {
@@ -233,7 +233,7 @@ public class Notification implements Serializable {
     }
 
     public void setMode(NotificationMode mode) {
-        this.mode = mode != null ? mode : NotificationMode.DEMO;
+        this.mode = mode != null ? mode : NotificationMode.REAL;
         if (this.id == null && this.initialMode == null) {
             this.initialMode = this.mode;
         }

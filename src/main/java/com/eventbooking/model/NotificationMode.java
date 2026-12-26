@@ -5,7 +5,7 @@ package com.eventbooking.model;
  */
 public enum NotificationMode {
     DEMO("Démonstration (Simulée)"),
-    REAL("Réel (SMTP / Twilio)");
+    REAL("E-mail réel (Brevo)");
 
     private final String label;
 

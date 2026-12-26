@@ -92,7 +92,6 @@ final class AdminWebHelper {
             }
         }
         request.setAttribute("adminTab", activeTab);
-        request.setAttribute("smsChannelEnabled", PROVIDERS.isSmsChannelEnabled());
     }
 
     static void flashSuccess(HttpServletRequest request, String message) {
@@ -225,7 +224,7 @@ final class AdminWebHelper {
     }
 
     static String notificationModeLabel(NotificationMode mode) {
-        return mode == null ? NotificationMode.DEMO.getLabel() : mode.getLabel();
+        return NotificationMode.REAL.getLabel();
     }
 
     static String buildInviteUrl(HttpServletRequest request, String token) {

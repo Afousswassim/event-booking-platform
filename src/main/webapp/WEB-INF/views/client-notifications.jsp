@@ -19,7 +19,7 @@
                 <div>
                     <p class="site-kicker">Espace client · Confirmations &amp; alertes (${unreadCount} non lue(s))</p>
                     <h1>Mes notifications</h1>
-                    <p>Retrouvez l’historique de vos confirmations e-mail/SMS, rappels d’événements et mises à jour de réservations.</p>
+                    <p>Retrouvez l’historique de vos e-mails de confirmation, rappels d’événements et mises à jour de réservations.</p>
                 </div>
                 <a class="button button-primary" href="${ctx}/my-reservations">Mes réservations ↗</a>
             </div>
@@ -49,12 +49,12 @@
                             <c:forEach var="n" items="${notifications}">
                                 <article class="client-notif-card ${not n.read ? 'client-notif-card--unread' : ''}">
                                     <div class="client-notif-badges">
-                                        <span class="client-notif-badge client-notif-badge--channel"><c:out value="${n.channelLabel}" /></span>
+                                        <span class="client-notif-badge client-notif-badge--channel">E-mail</span>
                                         <span class="client-notif-badge client-notif-badge--type"><c:out value="${n.typeLabel}" /></span>
                                         <c:if test="${not empty n.referenceCode}">
                                             <span class="client-notif-ref"><c:out value="${n.referenceCode}" /></span>
                                         </c:if>
-                                        <span class="client-notif-badge ${n.simulated ? 'client-notif-badge--simulated' : 'client-notif-badge--sent'}">
+                                        <span class="client-notif-badge client-notif-badge--${n.statusTone}">
                                             <c:out value="${n.statusLabel}" />
                                         </span>
                                         <c:if test="${not n.read}">
