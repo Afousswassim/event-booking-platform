@@ -1,15 +1,9 @@
 <%@ page pageEncoding="UTF-8" %>
-<div class="admin-rule-tablist" role="tablist" aria-label="Catégories des règles ${ruleScopeLabel}" data-rule-tablist="${ruleScope}">
-    <button type="button" role="tab" id="${ruleScope}-tab-online" data-rule-tab="online"
-            aria-controls="${ruleScope}-online" aria-selected="${activeTab eq 'online'}">Réservations en ligne</button>
-    <button type="button" role="tab" id="${ruleScope}-tab-counter" data-rule-tab="counter"
-            aria-controls="${ruleScope}-counter" aria-selected="${activeTab eq 'counter'}">Guichet</button>
-    <button type="button" role="tab" id="${ruleScope}-tab-invites" data-rule-tab="invites"
-            aria-controls="${ruleScope}-invites" aria-selected="${activeTab eq 'invites'}">Invitations</button>
-    <button type="button" role="tab" id="${ruleScope}-tab-priority" data-rule-tab="priority"
-            aria-controls="${ruleScope}-priority" aria-selected="${activeTab eq 'priority'}">Priorités et quotas</button>
-    <button type="button" role="tab" id="${ruleScope}-tab-cancel" data-rule-tab="cancel"
-            aria-controls="${ruleScope}-cancel" aria-selected="${activeTab eq 'cancel'}">Annulations</button>
-    <button type="button" role="tab" id="${ruleScope}-tab-notifications" data-rule-tab="notifications"
-            aria-controls="${ruleScope}-notifications" aria-selected="${activeTab eq 'notifications'}">Notifications e-mail</button>
-</div>
+<nav class="admin-section-nav" aria-label="Sections des règles ${ruleScopeLabel}">
+    <a href="#${ruleScope}-online">Réservations en ligne</a>
+    <a href="#${ruleScope}-counter">Distribution au guichet</a>
+    <a href="#${ruleScope}-invites">Invitations</a>
+    <a href="#${ruleScope}-priority">Priorités et quotas</a>
+    <a href="#${ruleScope}-cancel">Annulations</a>
+    <a href="#${ruleScope}-notifications">Notifications</a>
+</nav>

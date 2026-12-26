@@ -185,11 +185,7 @@ public class EventService {
             event.setStatut(EventStatus.BROUILLON);
         }
 
-        Event saved = eventRepository.save(event);
-        if (bookingRulesService != null) {
-            bookingRulesService.initializeDefaultRulesForNewEvent(saved);
-        }
-        return saved;
+        return eventRepository.save(event);
     }
 
     @Transactional

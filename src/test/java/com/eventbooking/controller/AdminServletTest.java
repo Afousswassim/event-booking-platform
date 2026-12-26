@@ -256,7 +256,7 @@ class AdminServletTest {
 
         verify(rulesService).updateGlobalRules(new RuleUpdate(true, 4, 12, false, 24, true, 6, true, 72, 10, true, 10, 15, 24));
         verify(response).setStatus(HttpServletResponse.SC_SEE_OTHER);
-        verify(response).setHeader("Location", "/event-booking-platform/admin/rules?scope=global&tab=online");
+        verify(response).setHeader("Location", "/event-booking-platform/admin/rules");
     }
 
     @Test

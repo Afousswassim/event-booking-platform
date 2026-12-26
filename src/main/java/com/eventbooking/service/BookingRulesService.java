@@ -91,7 +91,7 @@ public class BookingRulesService {
                     null, false, true, DEFAULT_MAX_TICKETS, 0, true, 0,
                     CancellationMode.AUTOMATIC, false, true, RefundPolicy.NONE, 0,
                     false, DEFAULT_MAX_TICKETS,
-                    true, DEFAULT_INVITATION_VALIDITY_HOURS, DEFAULT_INVITATION_MAX_USES,
+                    false, DEFAULT_INVITATION_VALIDITY_HOURS, DEFAULT_INVITATION_MAX_USES,
                     false, 0, 0, DEFAULT_PRIORITY_WINDOW_HOURS,
                     true, false, false, true, true, true, true, true, false, false, DEFAULT_PRIORITY_WINDOW_HOURS
             );
@@ -180,61 +180,6 @@ public class BookingRulesService {
             rulesRepository.update(global);
         }
         return fromEntity(null, false, global);
-    }
-
-    /**
-     * Garantit que les invitations sont automatiquement activées pour tout nouvel événement créé,
-     * même si la ligne globale héritée d'une base existante a {@code invitations_enabled = false}.
-     * Ne modifie jamais les règles des événements existants.
-     */
-    @Transactional
-    public void initializeDefaultRulesForNewEvent(Event event) {
-        if (event == null || event.getId() == null || rulesRepository == null) {
-            return;
-        }
-        if (rulesRepository.findByEventId(event.getId()) != null) {
-            return;
-        }
-        EffectiveBookingRules global = getGlobalRules();
-        if (global.invitationsEnabled()) {
-            return;
-        }
-        BookingRules override = BookingRules.forEvent(event);
-        int validHours = global.invitationValidityHours() >= 1 ? global.invitationValidityHours() : DEFAULT_INVITATION_VALIDITY_HOURS;
-        int maxUses = global.invitationMaxUses() >= 1 ? global.invitationMaxUses() : DEFAULT_INVITATION_MAX_USES;
-        applyUpdate(override, new RuleUpdate(
-                global.reservationsEnabled(),
-                global.maxTicketsPerReservation(),
-                global.reservationCutoffHours(),
-                global.cancellationsEnabled(),
-                global.cancellationCutoffHours(),
-                global.cancellationMode(),
-                global.cancellationReasonRequired(),
-                global.invitationCancellationsEnabled(),
-                global.refundPolicy(),
-                global.refundRatePercent(),
-                global.counterDistributionEnabled(),
-                global.counterMaxTicketsPerOperation(),
-                true,
-                validHours,
-                maxUses,
-                global.priorityBookingEnabled(),
-                computeSeatsFromPercent(event.getCapacite(), global.priorityVipQuota()),
-                computeSeatsFromPercent(event.getCapacite(), global.priorityQuota()),
-                global.priorityWindowHours(),
-                global.notificationsEnabled(),
-                global.emailNotificationsEnabled(),
-                global.smsNotificationsEnabled(),
-                global.bookingConfirmationNotifEnabled(),
-                global.counterNotifEnabled(),
-                global.invitationNotifEnabled(),
-                global.cancellationNotifEnabled(),
-                global.eventChangeNotifEnabled(),
-                global.priorityNotifEnabled(),
-                global.remindersEnabled(),
-                global.reminderHoursBefore()
-        ));
-        rulesRepository.save(override);
     }
 
     @Transactional
@@ -749,7 +694,7 @@ public class BookingRulesService {
                     cancellationsEnabled, cancellationCutoffHours,
                     CancellationMode.AUTOMATIC, false, true, RefundPolicy.NONE, 0,
                     false, DEFAULT_MAX_TICKETS,
-                    true, DEFAULT_INVITATION_VALIDITY_HOURS, DEFAULT_INVITATION_MAX_USES,
+                    false, DEFAULT_INVITATION_VALIDITY_HOURS, DEFAULT_INVITATION_MAX_USES,
                     false, 0, 0, DEFAULT_PRIORITY_WINDOW_HOURS,
                     true, false, false, true, true, true, true, true, false, false, DEFAULT_PRIORITY_WINDOW_HOURS);
         }

@@ -16,9 +16,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Contrôleur administratif pour la configuration dynamique des règles de gestion (/admin/rules).
@@ -27,9 +25,6 @@ import java.util.Set;
 public class AdminRulesServlet extends HttpServlet {
 
     private static final String VIEW = "/WEB-INF/views/admin/rules.jsp";
-    private static final int EVENTS_PAGE_SIZE = 10;
-    private static final Set<String> VALID_TABS = Set.of(
-            "online", "counter", "invites", "priority", "cancel", "notifications");
 
     @Inject
     private BookingRulesService rulesService;
@@ -112,60 +107,9 @@ public class AdminRulesServlet extends HttpServlet {
             }
         }
 
-        // Recherche, filtre d'origine et pagination pour le tableau compact par événement
-        String query = AdminWebHelper.trimToNull(request.getParameter("q"));
-        String originParam = AdminWebHelper.trimToNull(request.getParameter("origin"));
-        String origin = ("global".equalsIgnoreCase(originParam) || "custom".equalsIgnoreCase(originParam))
-                ? originParam.toLowerCase(Locale.ROOT)
-                : "all";
-
-        long customCount = eventSummaries.stream().filter(EventRuleSummary::customized).count();
-        long globalCount = eventSummaries.size() - customCount;
-
-        List<EventRuleSummary> filtered = eventSummaries.stream()
-                .filter(ev -> {
-                    if ("custom".equals(origin) && !ev.customized()) return false;
-                    if ("global".equals(origin) && ev.customized()) return false;
-                    if (query != null) {
-                        String needle = query.toLowerCase(Locale.ROOT);
-                        boolean matchTitle = ev.title() != null && ev.title().toLowerCase(Locale.ROOT).contains(needle);
-                        boolean matchCat = ev.categoryName() != null && ev.categoryName().toLowerCase(Locale.ROOT).contains(needle);
-                        return matchTitle || matchCat;
-                    }
-                    return true;
-                })
-                .toList();
-
-        int totalFiltered = filtered.size();
-        int totalPages = Math.max(1, (int) Math.ceil(totalFiltered / (double) EVENTS_PAGE_SIZE));
-        int page = parsePage(request.getParameter("page"), totalPages);
-        int fromIndex = (page - 1) * EVENTS_PAGE_SIZE;
-        int toIndex = Math.min(fromIndex + EVENTS_PAGE_SIZE, totalFiltered);
-        List<EventRuleSummary> pagedSummaries = fromIndex < totalFiltered ? filtered.subList(fromIndex, toIndex) : List.of();
-
-        String scopeParam = AdminWebHelper.trimToNull(request.getParameter("scope"));
-        String activeScope = ("event".equalsIgnoreCase(scopeParam)
-                || selectedEventId != null
-                || query != null
-                || !"all".equals(origin)
-                || request.getParameter("page") != null)
-                ? "event"
-                : "global";
-        String activeTab = normalizeTab(request.getParameter("tab"));
-
         request.setAttribute("globalRules", globalRules);
         request.setAttribute("globalCutoffConflict", BookingRulesService.hasCutoffConflictWithRelease(globalRules));
         request.setAttribute("eventSummaries", eventSummaries);
-        request.setAttribute("pagedSummaries", pagedSummaries);
-        request.setAttribute("totalFilteredEvents", totalFiltered);
-        request.setAttribute("customRulesCount", customCount);
-        request.setAttribute("globalRulesCount", globalCount);
-        request.setAttribute("ruleQuery", query != null ? query : "");
-        request.setAttribute("selectedOrigin", origin);
-        request.setAttribute("currentPage", page);
-        request.setAttribute("totalPages", totalPages);
-        request.setAttribute("activeScope", activeScope);
-        request.setAttribute("activeTab", activeTab);
         request.setAttribute("selectedEventId", selectedEventId);
         request.getRequestDispatcher(VIEW).forward(request, response);
     }
@@ -189,7 +133,6 @@ public class AdminRulesServlet extends HttpServlet {
 
     private void handleSaveGlobal(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Long redirectEventId = AdminWebHelper.positiveId(request.getParameter("selectedEventId"));
-        String tab = normalizeTab(request.getParameter("activeTab"));
         try {
             RuleUpdate update = parseRuleUpdate(request);
             rulesService.updateGlobalRules(update);
@@ -197,16 +140,15 @@ public class AdminRulesServlet extends HttpServlet {
         } catch (IllegalArgumentException | IllegalStateException failure) {
             AdminWebHelper.flashError(request, failure.getMessage());
         }
-        String suffix = "?scope=global&tab=" + tab + (redirectEventId != null ? "&eventId=" + redirectEventId : "");
+        String suffix = redirectEventId != null ? "?eventId=" + redirectEventId : "";
         AdminWebHelper.seeOther(request, response, "/admin/rules" + suffix);
     }
 
     private void handleSaveEvent(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Long eventId = AdminWebHelper.positiveId(request.getParameter("eventId"));
-        String tab = normalizeTab(request.getParameter("activeTab"));
         if (eventId == null) {
             AdminWebHelper.flashError(request, "Sélectionnez un événement valide.");
-            AdminWebHelper.seeOther(request, response, "/admin/rules?scope=event");
+            AdminWebHelper.seeOther(request, response, "/admin/rules");
             return;
         }
         try {
@@ -216,14 +158,14 @@ public class AdminRulesServlet extends HttpServlet {
         } catch (IllegalArgumentException | IllegalStateException failure) {
             AdminWebHelper.flashError(request, failure.getMessage());
         }
-        AdminWebHelper.seeOther(request, response, "/admin/rules?scope=event&eventId=" + eventId + "&tab=" + tab);
+        AdminWebHelper.seeOther(request, response, "/admin/rules?eventId=" + eventId);
     }
 
     private void handleResetEvent(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Long eventId = AdminWebHelper.positiveId(request.getParameter("eventId"));
         if (eventId == null) {
             AdminWebHelper.flashError(request, "Sélectionnez un événement valide.");
-            AdminWebHelper.seeOther(request, response, "/admin/rules?scope=event");
+            AdminWebHelper.seeOther(request, response, "/admin/rules");
             return;
         }
         try {
@@ -236,27 +178,7 @@ public class AdminRulesServlet extends HttpServlet {
         } catch (IllegalArgumentException failure) {
             AdminWebHelper.flashError(request, failure.getMessage());
         }
-        AdminWebHelper.seeOther(request, response, "/admin/rules?scope=event&eventId=" + eventId);
-    }
-
-    private static String normalizeTab(String raw) {
-        String trimmed = AdminWebHelper.trimToNull(raw);
-        if (trimmed != null && VALID_TABS.contains(trimmed)) {
-            return trimmed;
-        }
-        return "online";
-    }
-
-    private static int parsePage(String raw, int totalPages) {
-        if (raw == null || raw.isBlank()) {
-            return 1;
-        }
-        try {
-            int p = Integer.parseInt(raw.trim());
-            return Math.max(1, Math.min(totalPages, p));
-        } catch (NumberFormatException ignored) {
-            return 1;
-        }
+        AdminWebHelper.seeOther(request, response, "/admin/rules?eventId=" + eventId);
     }
 
     private static RuleUpdate parseRuleUpdate(HttpServletRequest request) {
